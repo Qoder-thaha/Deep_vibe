@@ -1,0 +1,1071 @@
+{
+  "schema_version": "mimosa-task-review/v2",
+  "run_id": "20261212T103551100Z-16336-f24c4f4bea8c",
+  "run_status": "inconclusive",
+  "errors": [
+    {
+      "stage": "baseline",
+      "target": ".",
+      "reason": "baseline_partial: baseline capture had enumeration or snapshot errors"
+    },
+    {
+      "stage": "scan",
+      "target": "js/game.js",
+      "reason": "scanner_failed: spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT"
+    },
+    {
+      "stage": "scan",
+      "target": "js/models.js",
+      "reason": "scanner_failed: spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT"
+    },
+    {
+      "stage": "scan",
+      "target": "js/build.js",
+      "reason": "scanner_failed: spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT"
+    },
+    {
+      "stage": "scan",
+      "target": "js/audio.js",
+      "reason": "scanner_failed: spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT"
+    },
+    {
+      "stage": "scan",
+      "target": "js/dungeon.js",
+      "reason": "scanner_failed: spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT"
+    }
+  ],
+  "coverage": {
+    "schema_version": "mimosa-hook-coverage/v1",
+    "status": "partial",
+    "scope": "hook_observed_diff",
+    "baseline": {
+      "complete": false,
+      "captured_files": 5,
+      "candidate_limit": 5000,
+      "truncated": false,
+      "enumeration_error_count": 0,
+      "snapshot_error_count": 44,
+      "compensated_target_count": 5
+    },
+    "change_tracking": {
+      "touched_observed": 5,
+      "touched_retained": 5,
+      "truncated": false,
+      "bash_mutation": true,
+      "bash_discovered": 5,
+      "bash_discovery_limit": 80,
+      "bash_discovery_truncated": false
+    },
+    "candidates": {
+      "eligible_files": 5,
+      "selected_files": 5,
+      "limit": 20,
+      "truncated": false
+    },
+    "scanning": {
+      "required_files": 5,
+      "scanned_files": 0,
+      "skipped_files": 0,
+      "failed_files": 5,
+      "project_checks_required": 0,
+      "project_checks_completed": 0
+    },
+    "notification": {
+      "eligible_findings": 0,
+      "detailed_findings": 0,
+      "detail_limit": 3,
+      "truncated": false
+    },
+    "reason_counts": {
+      "baseline_partial": 1,
+      "scanner_failed": 5,
+      "project_check_failed": 6
+    },
+    "reasons": [
+      {
+        "code": "baseline_partial",
+        "stage": "baseline",
+        "target": ".",
+        "detail": "baseline capture had enumeration or snapshot errors",
+        "affects_completion": true
+      },
+      {
+        "code": "scanner_failed",
+        "stage": "scan",
+        "target": "js/game.js",
+        "detail": "spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT",
+        "affects_completion": true
+      },
+      {
+        "code": "scanner_failed",
+        "stage": "scan",
+        "target": "js/models.js",
+        "detail": "spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT",
+        "affects_completion": true
+      },
+      {
+        "code": "scanner_failed",
+        "stage": "scan",
+        "target": "js/build.js",
+        "detail": "spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT",
+        "affects_completion": true
+      },
+      {
+        "code": "scanner_failed",
+        "stage": "scan",
+        "target": "js/audio.js",
+        "detail": "spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT",
+        "affects_completion": true
+      },
+      {
+        "code": "scanner_failed",
+        "stage": "scan",
+        "target": "js/dungeon.js",
+        "detail": "spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT",
+        "affects_completion": true
+      },
+      {
+        "code": "project_check_failed",
+        "stage": "baseline",
+        "target": ".",
+        "detail": "baseline_partial: baseline capture had enumeration or snapshot errors",
+        "affects_completion": true
+      },
+      {
+        "code": "project_check_failed",
+        "stage": "scan",
+        "target": "js/game.js",
+        "detail": "scanner_failed: spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT",
+        "affects_completion": true
+      },
+      {
+        "code": "project_check_failed",
+        "stage": "scan",
+        "target": "js/models.js",
+        "detail": "scanner_failed: spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT",
+        "affects_completion": true
+      },
+      {
+        "code": "project_check_failed",
+        "stage": "scan",
+        "target": "js/build.js",
+        "detail": "scanner_failed: spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT",
+        "affects_completion": true
+      },
+      {
+        "code": "project_check_failed",
+        "stage": "scan",
+        "target": "js/audio.js",
+        "detail": "scanner_failed: spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT",
+        "affects_completion": true
+      },
+      {
+        "code": "project_check_failed",
+        "stage": "scan",
+        "target": "js/dungeon.js",
+        "detail": "scanner_failed: spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT",
+        "affects_completion": true
+      }
+    ],
+    "reasons_truncated": false
+  },
+  "generated_at": "2026-12-12T10:35:51.100Z",
+  "session_id": "sess_5b8641d0-e4e1-4c9d-ac9b-e5b1d539b972",
+  "target": ".",
+  "revision": null,
+  "rules_version": "unavailable",
+  "diff_hash": "ec097aa8d22cce19c9572167cc9810936de5195e6a0210d885276989b936ef3c",
+  "diff": {
+    "algorithm": "sha256",
+    "changed_file_count": 5,
+    "changed_files": [
+      {
+        "file": "js/audio.js",
+        "ranges": [
+          {
+            "start": 117,
+            "end": 121
+          }
+        ],
+        "before_hash": "795647a6de35a59f93e4f9e5300898d6236dcb079e5331f999732054696628fe",
+        "after_hash": "b1c569d28de8aa22a9655b5ff9d8cd8dc36747bb82fde7bd855e379c1dfa05c4"
+      },
+      {
+        "file": "js/build.js",
+        "ranges": [
+          {
+            "start": 30,
+            "end": 30
+          },
+          {
+            "start": 79,
+            "end": 79
+          },
+          {
+            "start": 146,
+            "end": 147
+          },
+          {
+            "start": 176,
+            "end": 176
+          },
+          {
+            "start": 220,
+            "end": 225
+          },
+          {
+            "start": 227,
+            "end": 255
+          },
+          {
+            "start": 257,
+            "end": 257
+          },
+          {
+            "start": 268,
+            "end": 269
+          },
+          {
+            "start": 273,
+            "end": 273
+          },
+          {
+            "start": 276,
+            "end": 278
+          },
+          {
+            "start": 280,
+            "end": 280
+          },
+          {
+            "start": 296,
+            "end": 296
+          },
+          {
+            "start": 300,
+            "end": 300
+          },
+          {
+            "start": 313,
+            "end": 315
+          },
+          {
+            "start": 317,
+            "end": 317
+          },
+          {
+            "start": 380,
+            "end": 384
+          },
+          {
+            "start": 413,
+            "end": 414
+          },
+          {
+            "start": 432,
+            "end": 432
+          },
+          {
+            "start": 494,
+            "end": 494
+          },
+          {
+            "start": 528,
+            "end": 528
+          },
+          {
+            "start": 531,
+            "end": 531
+          },
+          {
+            "start": 537,
+            "end": 538
+          },
+          {
+            "start": 540,
+            "end": 540
+          },
+          {
+            "start": 553,
+            "end": 553
+          },
+          {
+            "start": 557,
+            "end": 576
+          },
+          {
+            "start": 578,
+            "end": 582
+          },
+          {
+            "start": 585,
+            "end": 586
+          },
+          {
+            "start": 588,
+            "end": 589
+          },
+          {
+            "start": 592,
+            "end": 604
+          },
+          {
+            "start": 606,
+            "end": 611
+          },
+          {
+            "start": 613,
+            "end": 613
+          },
+          {
+            "start": 616,
+            "end": 616
+          },
+          {
+            "start": 618,
+            "end": 618
+          },
+          {
+            "start": 703,
+            "end": 771
+          },
+          {
+            "start": 783,
+            "end": 787
+          },
+          {
+            "start": 795,
+            "end": 795
+          },
+          {
+            "start": 799,
+            "end": 800
+          }
+        ],
+        "before_hash": "c6654079de82dfbdca307d83d4946a4efeecab458e00b55df945518a0690fb31",
+        "after_hash": "c0e61b4ad45643cb0f46b5621e39d6e100789da3479614a45ff4163f49ef4dc0"
+      },
+      {
+        "file": "js/dungeon.js",
+        "ranges": [
+          {
+            "start": 535,
+            "end": 535
+          }
+        ],
+        "before_hash": "c4067d393e9c9a223006e2f43f3ab6d6847143ed7e0e5d893ac1b81941b5fa57",
+        "after_hash": "f1e4b39729ffbc364e1c158d9ea73f4d5bf73eb70c1de01a349c2a092c6985be"
+      },
+      {
+        "file": "js/game.js",
+        "ranges": [
+          {
+            "start": 27,
+            "end": 28
+          },
+          {
+            "start": 35,
+            "end": 64
+          },
+          {
+            "start": 86,
+            "end": 89
+          },
+          {
+            "start": 91,
+            "end": 91
+          },
+          {
+            "start": 121,
+            "end": 121
+          },
+          {
+            "start": 123,
+            "end": 123
+          },
+          {
+            "start": 129,
+            "end": 129
+          },
+          {
+            "start": 161,
+            "end": 161
+          },
+          {
+            "start": 194,
+            "end": 194
+          },
+          {
+            "start": 231,
+            "end": 231
+          },
+          {
+            "start": 237,
+            "end": 237
+          },
+          {
+            "start": 239,
+            "end": 239
+          },
+          {
+            "start": 246,
+            "end": 246
+          },
+          {
+            "start": 258,
+            "end": 258
+          },
+          {
+            "start": 264,
+            "end": 264
+          },
+          {
+            "start": 282,
+            "end": 282
+          },
+          {
+            "start": 284,
+            "end": 284
+          },
+          {
+            "start": 305,
+            "end": 306
+          },
+          {
+            "start": 311,
+            "end": 317
+          },
+          {
+            "start": 321,
+            "end": 321
+          },
+          {
+            "start": 323,
+            "end": 326
+          },
+          {
+            "start": 356,
+            "end": 359
+          },
+          {
+            "start": 374,
+            "end": 374
+          },
+          {
+            "start": 376,
+            "end": 376
+          },
+          {
+            "start": 379,
+            "end": 385
+          },
+          {
+            "start": 392,
+            "end": 392
+          },
+          {
+            "start": 451,
+            "end": 452
+          },
+          {
+            "start": 503,
+            "end": 510
+          },
+          {
+            "start": 527,
+            "end": 527
+          },
+          {
+            "start": 560,
+            "end": 560
+          },
+          {
+            "start": 628,
+            "end": 628
+          },
+          {
+            "start": 636,
+            "end": 642
+          },
+          {
+            "start": 659,
+            "end": 659
+          },
+          {
+            "start": 662,
+            "end": 666
+          },
+          {
+            "start": 668,
+            "end": 672
+          },
+          {
+            "start": 674,
+            "end": 675
+          },
+          {
+            "start": 677,
+            "end": 677
+          },
+          {
+            "start": 695,
+            "end": 700
+          },
+          {
+            "start": 737,
+            "end": 737
+          },
+          {
+            "start": 745,
+            "end": 745
+          },
+          {
+            "start": 755,
+            "end": 755
+          },
+          {
+            "start": 764,
+            "end": 775
+          },
+          {
+            "start": 820,
+            "end": 820
+          },
+          {
+            "start": 1059,
+            "end": 1059
+          },
+          {
+            "start": 1153,
+            "end": 1153
+          },
+          {
+            "start": 1166,
+            "end": 1166
+          },
+          {
+            "start": 1202,
+            "end": 1202
+          },
+          {
+            "start": 1211,
+            "end": 1211
+          },
+          {
+            "start": 1228,
+            "end": 1228
+          },
+          {
+            "start": 1234,
+            "end": 1234
+          },
+          {
+            "start": 1357,
+            "end": 1358
+          },
+          {
+            "start": 1364,
+            "end": 1364
+          },
+          {
+            "start": 1369,
+            "end": 1584
+          },
+          {
+            "start": 1603,
+            "end": 1603
+          },
+          {
+            "start": 1614,
+            "end": 1614
+          },
+          {
+            "start": 1624,
+            "end": 1624
+          },
+          {
+            "start": 1644,
+            "end": 1644
+          },
+          {
+            "start": 1664,
+            "end": 1664
+          },
+          {
+            "start": 1714,
+            "end": 1715
+          },
+          {
+            "start": 1717,
+            "end": 1717
+          },
+          {
+            "start": 1727,
+            "end": 1727
+          },
+          {
+            "start": 1771,
+            "end": 1771
+          },
+          {
+            "start": 1775,
+            "end": 1775
+          },
+          {
+            "start": 1797,
+            "end": 1797
+          },
+          {
+            "start": 1800,
+            "end": 1800
+          },
+          {
+            "start": 1803,
+            "end": 1806
+          },
+          {
+            "start": 1815,
+            "end": 1815
+          },
+          {
+            "start": 1833,
+            "end": 1835
+          },
+          {
+            "start": 1837,
+            "end": 1838
+          },
+          {
+            "start": 1843,
+            "end": 1956
+          },
+          {
+            "start": 1958,
+            "end": 1982
+          }
+        ],
+        "before_hash": "790b2ccbcdc157ff0c0b3cc467c3f728903a901b19260961d65d74cfe9cf3a99",
+        "after_hash": "78fb769cf10a66b049ef3da49765f9b98912b9926a8bd69c2dd7192c84739872"
+      },
+      {
+        "file": "js/models.js",
+        "ranges": [
+          {
+            "start": 16,
+            "end": 16
+          },
+          {
+            "start": 30,
+            "end": 33
+          },
+          {
+            "start": 36,
+            "end": 36
+          },
+          {
+            "start": 38,
+            "end": 46
+          },
+          {
+            "start": 48,
+            "end": 49
+          },
+          {
+            "start": 51,
+            "end": 54
+          },
+          {
+            "start": 56,
+            "end": 63
+          },
+          {
+            "start": 65,
+            "end": 68
+          },
+          {
+            "start": 70,
+            "end": 91
+          },
+          {
+            "start": 93,
+            "end": 168
+          },
+          {
+            "start": 171,
+            "end": 171
+          },
+          {
+            "start": 185,
+            "end": 185
+          },
+          {
+            "start": 188,
+            "end": 306
+          },
+          {
+            "start": 574,
+            "end": 574
+          },
+          {
+            "start": 576,
+            "end": 576
+          },
+          {
+            "start": 615,
+            "end": 619
+          },
+          {
+            "start": 623,
+            "end": 623
+          },
+          {
+            "start": 626,
+            "end": 626
+          }
+        ],
+        "before_hash": "b8ccbc0336e409e066da71a16e59d2166ec0284d49480dcc0838bc0c00a1663e",
+        "after_hash": "e2f984f6723db7706984cd6d99853db07564fc65aa02d38d4b97b03891a94e99"
+      }
+    ]
+  },
+  "timing": {
+    "started_at": "2026-12-12T10:35:46.882Z",
+    "completed_at": "2026-12-12T10:35:51.100Z",
+    "duration_ms": 4218,
+    "measurement": "hook_wall_clock"
+  },
+  "tokens": {
+    "input": 0,
+    "output": 0,
+    "total": 0,
+    "model_calls": 0,
+    "measurement": "known-zero"
+  },
+  "telemetry": {
+    "schemaVersion": "mimosa-gate-telemetry/v1",
+    "profile": "gate",
+    "operation": "Stop",
+    "outcome": "partial/INCONCLUSIVE",
+    "latencyMs": 4218,
+    "peakMemoryBytes": 99176448,
+    "memoryMeasurement": "max-observed-process-rss",
+    "scannedFiles": 0,
+    "cache": {
+      "hits": 0,
+      "misses": 0,
+      "measurement": "not-applicable"
+    },
+    "denyCount": 0,
+    "tokens": {
+      "input": 0,
+      "output": 0,
+      "total": 0,
+      "modelCalls": 0,
+      "measurement": "known-zero"
+    }
+  },
+  "finding_count": 0,
+  "rewake_finding_count": 0,
+  "evidence_boundary": {
+    "scan": "candidate",
+    "static_fix_verification": "observed_static_only",
+    "runtime_verification": "not_performed"
+  },
+  "finding_events": [
+    {
+      "finding_id": "mimosa-1874e37cc6ca17ff2c62992a",
+      "file": "",
+      "line": 44,
+      "rule_id": "security",
+      "severity": "high",
+      "category": "代码注入",
+      "status": "blocked",
+      "decision": "deny",
+      "at": "2026-12-12T04:17:27.559Z",
+      "evidence": {
+        "kind": "source",
+        "boundary": "candidate",
+        "producer": "deterministic",
+        "source": "semgrep",
+        "evidence_hash": "bc25bd62e4cd0fb12dd98c20bca46647d199e938bb12b7c583b8da1871eae8a1",
+        "runtime_oracle": false
+      }
+    },
+    {
+      "finding_id": "mimosa-31fd25f34c09eb5c1f7701be",
+      "file": "",
+      "line": 53,
+      "rule_id": "security",
+      "severity": "high",
+      "category": "路径穿越",
+      "status": "blocked",
+      "decision": "deny",
+      "at": "2026-12-12T04:17:27.559Z",
+      "evidence": {
+        "kind": "source",
+        "boundary": "candidate",
+        "producer": "deterministic",
+        "source": "semgrep",
+        "evidence_hash": "9b2697b0984edbf711a038e25f932c55796591e3492bfa6e723737010c2d159c",
+        "runtime_oracle": false
+      }
+    },
+    {
+      "finding_id": "mimosa-62db753e7264bda4c3b00287",
+      "file": "",
+      "line": 59,
+      "rule_id": "security",
+      "severity": "high",
+      "category": "代码注入",
+      "status": "blocked",
+      "decision": "deny",
+      "at": "2026-12-12T04:17:27.559Z",
+      "evidence": {
+        "kind": "source",
+        "boundary": "candidate",
+        "producer": "deterministic",
+        "source": "semgrep",
+        "evidence_hash": "2fa923711c040c7dac94ec282c91fd55a2c618ef7b1c40ee4a7a2c8dd303eead",
+        "runtime_oracle": false
+      }
+    },
+    {
+      "finding_id": "mimosa-c69437b9330e22ee3a7ad752",
+      "file": "",
+      "line": 64,
+      "rule_id": "security",
+      "severity": "high",
+      "category": "路径穿越",
+      "status": "blocked",
+      "decision": "deny",
+      "at": "2026-12-12T04:18:22.477Z",
+      "evidence": {
+        "kind": "source",
+        "boundary": "candidate",
+        "producer": "deterministic",
+        "source": "semgrep",
+        "evidence_hash": "920f5ab5e13d582b73cdb8d5069d8003a273da8f5c59072d01f280aa6707a813",
+        "runtime_oracle": false
+      }
+    },
+    {
+      "finding_id": "mimosa-79f712d40523595923ea1964",
+      "file": "",
+      "line": 36,
+      "rule_id": "security",
+      "severity": "high",
+      "category": "路径穿越",
+      "status": "blocked",
+      "decision": "deny",
+      "at": "2026-12-12T04:18:54.327Z",
+      "evidence": {
+        "kind": "source",
+        "boundary": "candidate",
+        "producer": "deterministic",
+        "source": "semgrep",
+        "evidence_hash": "ee2a1edfe7de0fb0d329f5059f8a8ed881f4e09fe233000eb675469d8b2f8e6f",
+        "runtime_oracle": false
+      }
+    },
+    {
+      "finding_id": "mimosa-c69437b9330e22ee3a7ad752",
+      "file": "",
+      "line": 64,
+      "rule_id": "security",
+      "severity": "high",
+      "category": "路径穿越",
+      "status": "fixed_candidate",
+      "decision": "repair_observed",
+      "at": "2026-12-12T04:19:26.185Z",
+      "evidence": {
+        "kind": "source",
+        "boundary": "candidate",
+        "producer": "deterministic",
+        "source": "semgrep",
+        "evidence_hash": "920f5ab5e13d582b73cdb8d5069d8003a273da8f5c59072d01f280aa6707a813",
+        "candidate_before_evidence_hash": "920f5ab5e13d582b73cdb8d5069d8003a273da8f5c59072d01f280aa6707a813",
+        "post_change_evidence_hash_at_previous_location": "86657d65048c03cc956d3a1dcb350ae0577289d7dab98e21ed4cf477cfa95d6b",
+        "runtime_oracle": false,
+        "verification": {
+          "method": "mimosa-posttool-static-rescan",
+          "finding_absent": true,
+          "runtime_oracle": false
+        }
+      }
+    },
+    {
+      "finding_id": "mimosa-c69437b9330e22ee3a7ad752",
+      "file": "",
+      "line": 64,
+      "rule_id": "security",
+      "severity": "high",
+      "category": "路径穿越",
+      "status": "static_verified",
+      "decision": "static_rescan_passed",
+      "at": "2026-12-12T04:19:26.185Z",
+      "evidence": {
+        "kind": "static_scan",
+        "boundary": "observed",
+        "producer": "deterministic",
+        "source": "semgrep",
+        "evidence_hash": "920f5ab5e13d582b73cdb8d5069d8003a273da8f5c59072d01f280aa6707a813",
+        "candidate_before_evidence_hash": "920f5ab5e13d582b73cdb8d5069d8003a273da8f5c59072d01f280aa6707a813",
+        "post_change_evidence_hash_at_previous_location": "86657d65048c03cc956d3a1dcb350ae0577289d7dab98e21ed4cf477cfa95d6b",
+        "runtime_oracle": false,
+        "verification": {
+          "method": "mimosa-posttool-static-rescan",
+          "finding_absent": true,
+          "runtime_oracle": false
+        }
+      }
+    },
+    {
+      "finding_id": "mimosa-79f712d40523595923ea1964",
+      "file": "",
+      "line": 36,
+      "rule_id": "security",
+      "severity": "high",
+      "category": "路径穿越",
+      "status": "fixed_candidate",
+      "decision": "repair_observed",
+      "at": "2026-12-12T04:19:26.185Z",
+      "evidence": {
+        "kind": "source",
+        "boundary": "candidate",
+        "producer": "deterministic",
+        "source": "semgrep",
+        "evidence_hash": "ee2a1edfe7de0fb0d329f5059f8a8ed881f4e09fe233000eb675469d8b2f8e6f",
+        "candidate_before_evidence_hash": "ee2a1edfe7de0fb0d329f5059f8a8ed881f4e09fe233000eb675469d8b2f8e6f",
+        "post_change_evidence_hash_at_previous_location": "9945b8724599e2a99fb2f374f374814c3cad7a2a2657b5b16f282e60639ecc43",
+        "runtime_oracle": false,
+        "verification": {
+          "method": "mimosa-posttool-static-rescan",
+          "finding_absent": true,
+          "runtime_oracle": false
+        }
+      }
+    },
+    {
+      "finding_id": "mimosa-79f712d40523595923ea1964",
+      "file": "",
+      "line": 36,
+      "rule_id": "security",
+      "severity": "high",
+      "category": "路径穿越",
+      "status": "static_verified",
+      "decision": "static_rescan_passed",
+      "at": "2026-12-12T04:19:26.185Z",
+      "evidence": {
+        "kind": "static_scan",
+        "boundary": "observed",
+        "producer": "deterministic",
+        "source": "semgrep",
+        "evidence_hash": "ee2a1edfe7de0fb0d329f5059f8a8ed881f4e09fe233000eb675469d8b2f8e6f",
+        "candidate_before_evidence_hash": "ee2a1edfe7de0fb0d329f5059f8a8ed881f4e09fe233000eb675469d8b2f8e6f",
+        "post_change_evidence_hash_at_previous_location": "9945b8724599e2a99fb2f374f374814c3cad7a2a2657b5b16f282e60639ecc43",
+        "runtime_oracle": false,
+        "verification": {
+          "method": "mimosa-posttool-static-rescan",
+          "finding_absent": true,
+          "runtime_oracle": false
+        }
+      }
+    },
+    {
+      "finding_id": "mimosa-54158b9ebebdd94e7254940f",
+      "file": "",
+      "line": 36,
+      "rule_id": "security",
+      "severity": "high",
+      "category": "路径穿越",
+      "status": "blocked",
+      "decision": "deny",
+      "at": "2026-12-12T04:25:06.162Z",
+      "evidence": {
+        "kind": "source",
+        "boundary": "candidate",
+        "producer": "deterministic",
+        "source": "semgrep",
+        "evidence_hash": "5aa3370db80397567325875f675818776eb7370a269a845a1451191ca23fca60",
+        "runtime_oracle": false
+      }
+    },
+    {
+      "finding_id": "mimosa-54158b9ebebdd94e7254940f",
+      "file": "",
+      "line": 36,
+      "rule_id": "security",
+      "severity": "high",
+      "category": "代码注入",
+      "status": "blocked",
+      "decision": "deny",
+      "at": "2026-12-12T04:25:06.162Z",
+      "evidence": {
+        "kind": "source",
+        "boundary": "candidate",
+        "producer": "deterministic",
+        "source": "semgrep",
+        "evidence_hash": "5aa3370db80397567325875f675818776eb7370a269a845a1451191ca23fca60",
+        "runtime_oracle": false
+      }
+    },
+    {
+      "finding_id": "mimosa-54158b9ebebdd94e7254940f",
+      "file": "",
+      "line": 36,
+      "rule_id": "security",
+      "severity": "high",
+      "category": "代码注入",
+      "status": "fixed_candidate",
+      "decision": "repair_observed",
+      "at": "2026-12-12T04:25:36.571Z",
+      "evidence": {
+        "kind": "source",
+        "boundary": "candidate",
+        "producer": "deterministic",
+        "source": "semgrep",
+        "evidence_hash": "5aa3370db80397567325875f675818776eb7370a269a845a1451191ca23fca60",
+        "candidate_before_evidence_hash": "5aa3370db80397567325875f675818776eb7370a269a845a1451191ca23fca60",
+        "post_change_evidence_hash_at_previous_location": "a70658d4395d549efb963040291f201fa03b005adfd1d0d1855f8dded44efe36",
+        "runtime_oracle": false,
+        "verification": {
+          "method": "mimosa-posttool-static-rescan",
+          "finding_absent": true,
+          "runtime_oracle": false
+        }
+      }
+    },
+    {
+      "finding_id": "mimosa-54158b9ebebdd94e7254940f",
+      "file": "",
+      "line": 36,
+      "rule_id": "security",
+      "severity": "high",
+      "category": "代码注入",
+      "status": "static_verified",
+      "decision": "static_rescan_passed",
+      "at": "2026-12-12T04:25:36.571Z",
+      "evidence": {
+        "kind": "static_scan",
+        "boundary": "observed",
+        "producer": "deterministic",
+        "source": "semgrep",
+        "evidence_hash": "5aa3370db80397567325875f675818776eb7370a269a845a1451191ca23fca60",
+        "candidate_before_evidence_hash": "5aa3370db80397567325875f675818776eb7370a269a845a1451191ca23fca60",
+        "post_change_evidence_hash_at_previous_location": "a70658d4395d549efb963040291f201fa03b005adfd1d0d1855f8dded44efe36",
+        "runtime_oracle": false,
+        "verification": {
+          "method": "mimosa-posttool-static-rescan",
+          "finding_absent": true,
+          "runtime_oracle": false
+        }
+      }
+    }
+  ],
+  "findings": [],
+  "artifacts": {
+    "immutable_report": ".mimosa/reports/task-review-sess_5b8641d0-e4e1-4c9d-ac9b-e5b1d539b972-20261212T103551100Z-16336-f24c4f4bea8c.json",
+    "latest_report": ".mimosa/reports/task-review-sess_5b8641d0-e4e1-4c9d-ac9b-e5b1d539b972.json",
+    "history_summary": ".mimosa/history/run-20261212T103551100Z-16336-f24c4f4bea8c.json"
+  }
+}
