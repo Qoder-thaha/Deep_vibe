@@ -9,17 +9,12 @@
   'use strict';
   const ED = global.ED, U = ED.util, D = ED.dungeon, TAU = U.TAU;
 
-  /* ---------- one mood per stratum ---------- */
-  const PAL = [
-    { name: 'The Mouth', floor: 0x5d564b, wall: 0x4d463d, top: 0x5f7a3c, crystal: 0x5fe6dc, water: 0x0c1b22, moss: 0x5f8a3e },
-    { name: 'The Crystal Veins', floor: 0x474f5c, wall: 0x38404d, top: 0x4d5a72, crystal: 0x4fd2ff, water: 0x0a1726, moss: 0x4a6a6a },
-    { name: 'The Flooded Halls', floor: 0x3d514d, wall: 0x2f403e, top: 0x42705c, crystal: 0x5cffc4, water: 0x0a201f, moss: 0x3f7a5a },
-    { name: 'The Ember Reach', floor: 0x463833, wall: 0x342925, top: 0x5a3024, crystal: 0xff8a3a, water: 0x140d0b, moss: 0x3a2a22 },
-    { name: 'The Hollow Throne', floor: 0x3e3652, wall: 0x2d2740, top: 0x4a3d66, crystal: 0xb48cff, water: 0x0c0a1c, moss: 0x4a3a6a }
-  ];
-  for (const p of PAL) { p.f = U.hexToLinear(p.floor); p.w = U.hexToLinear(p.wall); p.t = U.hexToLinear(p.top); p.c = U.hexToLinear(p.crystal); p.u = U.hexToLinear(p.water); p.m = U.hexToLinear(p.moss); }
+  /* ---------- one mood per stratum (the data lives in content.js) ---------- */
+  const PAL = ED.content.BIOMES.map((b) => Object.assign({}, b));
+  for (const p of PAL) { p.f = U.hexToLinear(p.floor); p.w = U.hexToLinear(p.wall); p.t = U.hexToLinear(p.top); p.c = U.hexToLinear(p.crystal); p.u = U.hexToLinear(p.water); p.m = U.hexToLinear(p.moss); p.p = U.hexToLinear(p.pave); p.s = U.hexToLinear(p.stone); }
   ED.palettes = PAL;
-  ED.roman = (n) => ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX'][n - 1] || String(n);
+  ED.roman = ED.content.roman;
+  ED.biome = (depthOrLevel) => { const d = depthOrLevel.depth || depthOrLevel; return PAL[(Math.max(1, d) - 1) % 5]; };
 
   /* uniforms shared by every material: written once per frame */
   const S = ED.shared = { uFlicker: { value: 1 }, uPulse: { value: 1 }, uTime: { value: 0 } };
@@ -28,8 +23,14 @@
   const LIN = {
     wood: U.hexToLinear(0x4a3220), woodDark: U.hexToLinear(0x2e1f14), iron: U.hexToLinear(0x4a4c52),
     bone: U.hexToLinear(0xd8d0b8), boneDark: U.hexToLinear(0x8a8068), gold: U.hexToLinear(0xe0a93c), goldDark: U.hexToLinear(0x9a7430),
-    clay: U.hexToLinear(0xa8663f), clayPale: U.hexToLinear(0xc9a27a), ember: [1.0, 0.45, 0.1]
+    clay: U.hexToLinear(0xa8663f), clayPale: U.hexToLinear(0xc9a27a), ember: [1.0, 0.45, 0.1],
+    wax: U.hexToLinear(0xe6d6a8), stem: U.hexToLinear(0xcfc3a4), bark: U.hexToLinear(0x5a4630), snow: U.hexToLinear(0xdfe9f2),
+    ice: U.hexToLinear(0x9cc8e6), ash: U.hexToLinear(0x5a5048), violet: [0.66, 0.45, 1.0], teal: [0.4, 1.0, 0.85]
   };
+  ED.LIN = LIN;
+  /* every flame in the game is coloured the same way from root to tip */
+  const FLAME = (t) => (t < 0.2 ? [1.0, 0.92, 0.6] : t < 0.55 ? [1.0, 0.6, 0.16] : [0.95, 0.22, 0.03]);
+  ED.FLAME = FLAME;
 
   /* ================================================================
      Mesh kit — flat-shaded primitives that append to plain arrays
@@ -228,8 +229,9 @@ float edBayer8(vec2 p) {
    That region is the cone from the camera through the player's silhouette, so it narrows toward
    the camera (perspective) instead of widening, and its thickness scales with the distance to the
    camera. Its rim is ragged with world-space noise and cut with a crisp one-pixel anti-aliased
-   edge, so walls lose a player-shaped window instead of a huge void or a halftone grid. */
-const CUT_GLSL = `{
+   edge, so walls lose a player-shaped window instead of a huge void or a halftone grid.
+   The margin this works out is shared: the rock is discarded where it is positive, scenery thinned. */
+const CUT_MARGIN_GLSL = `{
   vec2 edPa = vWPos.xz - uCutA.xz, edBa = uCutB.xz - uCutA.xz;
   float edLen2 = max(dot(edBa, edBa), 0.01), edRaw = dot(edPa, edBa) / edLen2, edH = clamp(edRaw, 0.0, 1.0);
   vec2 edOff = edPa - edBa * edH;
@@ -240,11 +242,13 @@ const CUT_GLSL = `{
   float edY0 = edFoot - 0.24 * edNear, edY1 = edFoot + 1.72 * edNear;
   float edRag = (edNoise(vWPos.xz * 2.1 + vWPos.y * 1.3) - 0.5) * 0.26
               + (edNoise(vWPos.zx * 5.3 + vWPos.y * 3.1) - 0.5) * 0.12;
-  /* margin to the rim of the opening: positive means the rock here is dissolved */
+  /* margin to the rim of the opening: positive means the point lies over the adventurer's silhouette */
   float edM = edR - edDist + edRag * edNear;
   edM = min(edM, vWPos.y - edY0 + edRag * edNear);
   edM = min(edM, edY1 - vWPos.y + edRag * edNear);
   edM = min(edM, edRaw * 12.0);                    // never cut the rock behind the player
+`;
+const CUT_GLSL = CUT_MARGIN_GLSL + `
   /* only the pixel-wide boundary uses the dither pattern (anti-aliasing); everything deeper is gone */
   float edW = max(fwidth(edM), 0.002);
   float edCov = clamp(0.5 + edM / edW, 0.0, 1.0);
@@ -279,18 +283,21 @@ ${CUT_GLSL.replace(/vWPos/g, 'vCutW')}`);
      - baked + self-emissive light channels (warm flicker / cool pulse)
      - world-space grain so flat rock does not look like plastic
      - a lantern falloff of 1 / (d^2 + 2.2): a bright pool that sinks into darkness
-     - the same curve is used for the baked light and for real lights, so they match */
+     - the same curve is used for the baked light and for real lights, so they match
+     cut: true dissolves cave rock that covers the adventurer. Scenery stays opaque to avoid
+     depth-sorting artefacts in the combined scenery meshes. */
   ED.makeLit = function (o) {
     o = Object.assign({}, o || {});
     const detail = o.detail !== false; delete o.detail;
-    const cut = !!o.cut; delete o.cut;
+    const cut = o.cut === true; delete o.cut;
     const m = new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: 0.88, metalness: 0 }, o));
     const ud = m.userData;
     /* black, not the Color default (white): these are added to the baked glow every frame */
     ud.uWarm = { value: new THREE.Color(0, 0, 0) }; ud.uCool = { value: new THREE.Color(0, 0, 0) }; ud.uFlash = { value: 0 };
+    ud.uBurn = { value: 0 };                         // how much of the skin is burning (0..1): driven by vfx.js
     ud.uCutA = { value: new THREE.Vector3() }; ud.uCutB = { value: new THREE.Vector3(0, 10, 0) };
     m.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, { uWarm: ud.uWarm, uCool: ud.uCool, uFlash: ud.uFlash, uFlicker: S.uFlicker, uPulse: S.uPulse, uCutA: ud.uCutA, uCutB: ud.uCutB });
+      Object.assign(sh.uniforms, { uWarm: ud.uWarm, uCool: ud.uCool, uFlash: ud.uFlash, uBurn: ud.uBurn, uBurnTime: S.uTime, uFlicker: S.uFlicker, uPulse: S.uPulse, uCutA: ud.uCutA, uCutB: ud.uCutB });
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>
 attribute vec3 aWarm; attribute vec3 aCool; uniform vec3 uWarm; uniform vec3 uCool;
@@ -306,7 +313,7 @@ edWP = modelMatrix * edWP; vWPos = edWP.xyz; vWNrm = normalize(mat3(modelMatrix)
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
 varying vec3 vWarm; varying vec3 vCool; varying vec3 vWPos; varying vec3 vWNrm;
-uniform float uFlicker; uniform float uPulse; uniform float uFlash; uniform vec3 uCutA; uniform vec3 uCutB;
+uniform float uFlicker; uniform float uPulse; uniform float uFlash; uniform float uBurn; uniform float uBurnTime; uniform vec3 uCutA; uniform vec3 uCutB;
 ${GLSL_NOISE}`)
         .replace('#include <lights_pars_begin>', (() => {
           const src = THREE.ShaderChunk.lights_pars_begin, out = src.replace(ATTEN_OLD, ATTEN_NEW);
@@ -321,13 +328,23 @@ ${detail ? `{
   diffuseColor.rgb *= (0.74 + 0.52 * edG) * (0.84 + 0.32 * edG2);
 }` : ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), uFlash);`)
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), uFlash);
+`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-totalEmissiveRadiance += diffuseColor.rgb * (vWarm * uFlicker + vCool * uPulse) + vec3(uFlash * 0.35);`)
+totalEmissiveRadiance += diffuseColor.rgb * (vWarm * uFlicker + vCool * uPulse) + vec3(uFlash * 0.35);
+if (uBurn > 0.002) {
+  /* fire eating through the skin: the hide chars, and thin seams of molten light crawl over it */
+  float edF1 = edNoise(vWPos.xz * 3.1 + vec2(vWPos.y * 2.3, uBurnTime * 0.6));
+  float edF2 = edNoise(vWPos.zx * 6.3 + vec2(-vWPos.y * 3.7 + uBurnTime * 0.9, 0.0));
+  float edSeam = smoothstep(0.86, 0.985, 1.0 - abs(edF1 * 2.0 - 1.0));
+  float edEmb = smoothstep(0.62, 0.9, edF2) * (0.55 + 0.45 * sin(uBurnTime * 9.0 + edF1 * 20.0));
+  diffuseColor.rgb *= 1.0 - 0.5 * smoothstep(0.30, 0.65, edF1) * min(uBurn, 1.0);
+  totalEmissiveRadiance += vec3(2.4, 0.78, 0.12) * (edSeam * 1.5 + edEmb * 0.9) * uBurn + vec3(0.9, 0.22, 0.03) * 0.22 * uBurn;
+}`)
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 ${cut ? CUT_GLSL : ''}`);
     };
-    m.customProgramCacheKey = () => 'edlit' + (detail ? 'd' : 'p') + (cut ? 'c' : '');
+    m.customProgramCacheKey = () => 'edlit' + (detail ? 'd' : 'p') + (cut === true ? 'c' : cut === 'fade' ? 'f' : '');
     return m;
   };
 
@@ -405,9 +422,10 @@ void main() {
   };
 
   /* the column of daylight falling through the cave mouth */
-  ED.makeShaft = function () {
+  ED.makeShaft = function (beam) {                      // the beam's colour says what kind of light falls this deep
+    const col = beam || [0.62, 0.74, 1.0];
     return new THREE.ShaderMaterial({
-      uniforms: { uTime: S.uTime, uColor: { value: new THREE.Color(0.62, 0.74, 1.0) } },
+      uniforms: { uTime: S.uTime, uColor: { value: new THREE.Color(col[0], col[1], col[2]) } },
       vertexShader: `
 varying vec2 vUv; varying vec3 vN; varying vec3 vV;
 void main() {
@@ -430,6 +448,32 @@ void main() {
   #include <colorspace_fragment>
 }`,
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+    });
+  };
+
+  /* a waterfall: a sheet of water falling down a wall face, streaked all the way and foaming where it lands */
+  ED.makeFalls = function (col) {
+    return new THREE.ShaderMaterial({
+      uniforms: Object.assign(FOG_U(), { uTime: S.uTime, uColor: { value: new THREE.Color(col[0], col[1], col[2]) } }),
+      vertexShader: FOG_VERT,
+      fragmentShader: `
+#include <fog_pars_fragment>
+uniform float uTime; uniform vec3 uColor; varying vec3 vW;
+${GLSL_NOISE}
+void main() {
+  float s = vW.x + vW.z;                                             /* along the fall */
+  float a = edNoise(vec2(s * 9.0, vW.y * 1.6 - uTime * 9.0));
+  float b = edNoise(vec2(s * 23.0 + 5.0, vW.y * 3.4 - uTime * 15.0));
+  float streak = smoothstep(0.3, 0.8, a * 0.6 + b * 0.4);
+  float foam = smoothstep(1.8, 0.0, vW.y) * (0.45 + 0.55 * b);
+  float top = 1.0 - smoothstep(5.5, 8.2, vW.y);                       /* it comes out of the dark above */
+  float alpha = (0.3 + 0.5 * streak + 0.55 * foam) * top;
+  gl_FragColor = vec4(uColor * (0.55 + 0.7 * streak + 0.9 * foam), clamp(alpha, 0.0, 1.0));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true
     });
   };
 
@@ -497,11 +541,22 @@ void main() {
   const pillarH = (s) => 1.5 + s * 1.2;
   const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+  const scale3 = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+  /* the lower reach of a chasm's side, from mid-depth to the floor: two bands, the rock giving way to
+     the dark and taking on a little of whatever glows at the bottom, so the pit reads as depth and not a hole */
+  function chasmWall(mb, a, b, col, ref, depth, pal) {
+    const y1 = a[1], ym = -depth * 0.72, y2 = -depth, at = (p, y) => [p[0], y, p[2]];
+    mb.quad(at(a, y1), at(b, y1), at(b, ym), at(a, ym), mix(mul(col, 0.55), pal.pit, 0.25), ref);
+    mb.quad(at(a, ym), at(b, ym), at(b, y2), at(a, y2), mix(mul(col, 0.28), pal.pit, 0.55), ref);
+  }
 
   ED.buildWorld = function (lvl) {
     const pal = PAL[lvl.pi], W = lvl.w, H = lvl.h, T = lvl.tiles, WD = lvl.wallDist;
+    const bio = ED.content.BIOMES[lvl.pi], paved = lvl.pave || new Uint8Array(W * H), flooded = lvl.flood || new Uint8Array(W * H);
     const isF = (x, z) => x >= 0 && z >= 0 && x < W && z < H && T[z * W + x] === 1;
+    const isC = (x, z) => x >= 0 && z >= 0 && x < W && z < H && T[z * W + x] === 2;
     const rock = new MB(), prop = new MB(), floor = new MB(), glow = new MB(), water = new MB(), lava = new MB();
+    const pit = new MB(), ice = new MB(), sheet = new MB(), falls = new MB();
     const flame = new MB(); flame.attrs = { aPhase: [], aH: [] };
     const braziers = [];                 // pillar tops that carry fire
     const stallGlows = [];               // lanterns hanging at the Wickwright's stall
@@ -558,12 +613,26 @@ void main() {
           const t = U.smoothstep(R + 0.9, R + 0.15, d);
           if (t > 0) col = p.k === 'water' ? mul(col, 1 - 0.45 * t) : mix(col, [0.02, 0.012, 0.01], 0.7 * t);
         }
+        /* what the ground is like in this stratum: snow, ash, old veins; and dark mortar where slabs are laid */
+        const ti = z * W + x;
+        if (paved[ti]) col = mul(pal.s, 0.4 + 0.12 * U.noise2(wx * 2.3, wz * 2.3, 36));
+        else if (bio.id === 'crystal') { const sn = U.fbm2(wx * 0.3 + 11, wz * 0.3 + 4, 78, 2); if (sn > 0.55) col = mix(col, LIN.snow, Math.min(1, (sn - 0.55) / 0.16) * 0.85); }
+        else if (bio.id === 'ember') { const ash = U.fbm2(wx * 0.27 + 3, wz * 0.27 + 9, 79, 2); if (ash > 0.58) col = mix(col, LIN.ash, Math.min(1, (ash - 0.58) / 0.16) * 0.6); }
+        else if (bio.id === 'throne') { const vn = U.fbm2(wx * 0.42 + 8, wz * 0.42 + 1, 80, 2); if (vn > 0.6) col = mix(col, mul(pal.c, 0.5), Math.min(1, (vn - 0.6) / 0.14) * 0.5); }
+        if (flooded[ti]) col = mul(col, 0.74);
         floor.vert(wx, h, wz, nx / nl, 2 * e / nl, nz / nl, col, 0.4 + 0.6 * U.smoothstep(0, 1.35, wallDist(wx, wz)));
       }
       const st = SUB + 1;
       for (let j = 0; j < SUB; j++) for (let i = 0; i < SUB; i++) {
         const a = base + j * st + i, b = a + 1, c = a + st, d = c + 1;
         floor.trii(a, d, b); floor.trii(a, c, d);
+      }
+      if (paved[z * W + x] && U.hash2(x, z, 37) > 0.1) {          // a stone slab, a finger short of its neighbours on every side
+        const y = 0.052, g = 0.045, ao = 0.4 + 0.6 * U.smoothstep(0, 1.35, wallDist(x + 0.5, z + 0.5)), sc = mul(pal.p, 0.84 + 0.3 * U.hash2(x, z, 38));
+        /* a, b, c, d run round the slab: (x, z), (x+, z), (x+, z+), (x, z+). Both triangles are wound to face up:
+           an index mesh is drawn front-face only, and a wrongly wound half is simply a hole in the paving. */
+        const a = floor.vert(x + g, y, z + g, 0, 1, 0, sc, ao), b = floor.vert(x + 1 - g, y, z + g, 0, 1, 0, sc, ao), c = floor.vert(x + 1 - g, y, z + 1 - g, 0, 1, 0, sc, ao), d = floor.vert(x + g, y, z + 1 - g, 0, 1, 0, sc, ao);
+        floor.trii(a, d, c); floor.trii(a, c, b);
       }
     }
 
@@ -578,12 +647,16 @@ void main() {
       const a = cornerD(ix, iz), b = cornerD(ix + 1, iz), c = cornerD(ix, iz + 1), d = cornerD(ix + 1, iz + 1);
       return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v;
     };
+    const CH = 9, jag = bio.jag || 1;                 // how deep a chasm is, and how jagged this stratum's rock is
     const rockH = (fx, fz) => {
       const dm = rockD(fx, fz), k = Math.min(5, Math.floor(dm));
       const n1 = U.noise2(fx * 0.33 + 7, fz * 0.33 + 3, 91), n2 = U.noise2(fx, fz, 92), n3 = U.noise2(fx * 0.95 + 13, fz * 0.95 + 5, 93);
       return TIER[k] + (TIER[k + 1] - TIER[k]) * U.smoothstep(0, 0.6, dm - k)
-        + (n1 - 0.5) * (0.3 + 0.25 * dm) + (n2 - 0.5) * 0.22 + (n3 - 0.5) * 0.3 * Math.min(1, dm);
+        + ((n1 - 0.5) * (0.3 + 0.25 * dm) + (n2 - 0.5) * 0.22 + (n3 - 0.5) * 0.3 * Math.min(1, dm)) * jag;
     };
+    /* the rock around a built hall is a wall of an even height, not a crag */
+    const isPaved = (x, z) => x >= 0 && z >= 0 && x < W && z < H && paved[z * W + x] === 1;
+    const wallTop = (ix, iz) => isPaved(ix - 1, iz - 1) || isPaved(ix, iz - 1) || isPaved(ix - 1, iz) || isPaved(ix, iz);
     const rockCol = (fx, fz, d) => {            // albedo of the rock at a point: shade drifts; moss gathers where it does on the floor
       const tv = mul(pal.w, 0.88 + 0.24 * U.noise2(fx * 0.45 + 3, fz * 0.45 + 9, 29));
       return mix(tv, pal.m, (d <= 1 ? 0.4 : 0.15) * U.smoothstep(0.58, 0.82, U.fbm2(fx * 0.16, fz * 0.16, 77, 2)));
@@ -592,9 +665,35 @@ void main() {
        near rock are small and never line up into a grid */
     const pX = (gx, gz) => gx * 0.5 + (U.hash2(gx, gz, 11) - 0.5) * 0.26, pZ = (gx, gz) => gz * 0.5 + (U.hash2(gx, gz, 12) - 0.5) * 0.26;
     const HW = 2 * W + 1, HH = new Float32Array(HW * (2 * H + 1));
-    for (let j = 0; j <= 2 * H; j++) for (let i = 0; i <= 2 * W; i++) HH[j * HW + i] = rockH(i * 0.5, j * 0.5);
+    for (let j = 0; j <= 2 * H; j++) for (let i = 0; i <= 2 * W; i++) HH[j * HW + i] = wallTop(i, j) ? 2.5 + (U.hash2(i, j, 61) - 0.5) * 0.22 : rockH(i * 0.5, j * 0.5);
+    /* dressed stone where a wall meets a paved floor: dark mortar with bricks standing proud of it */
+    const masonry = (cx, cz, hy, i, j, ref, yLow) => {
+      const st = mix(pal.s, pal.w, 0.25), yTop = Math.min(hy[i], hy[j]) - 0.06, a = [cx[i], cz[i]], b = [cx[j], cz[j]];
+      rock.quad([a[0], yLow, a[1]], [b[0], yLow, b[1]], [b[0], yTop, b[1]], [a[0], yTop, a[1]], mul(st, 0.5), ref);
+      const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz) || 1, ux = dx / len, uz = dz / len, ox = ref[0], oz = ref[2];
+      const P = (uu, yy, k) => [a[0] + ux * uu + ox * k, yy, a[1] + uz * uu + oz * k];
+      let course = 0;
+      for (let y = yLow; y < yTop - 0.05; y += 0.4, course++) {
+        const hgt = Math.min(0.34, yTop - y - 0.04);
+        if (hgt < 0.08) break;
+        for (let u = -(course % 2) * 0.5; u < len; u += 1.0) {          // each course is staggered by half a brick
+          const u0 = Math.max(0.03, u + 0.03), u1 = Math.min(len - 0.03, u + 0.97);
+          if (u1 - u0 < 0.12) continue;
+          const sh = 0.84 + 0.32 * U.hash2(Math.round((a[0] + a[1]) * 3 + u), course, 63);
+          rock.quad(P(u0, y + 0.03, 0.045), P(u1, y + 0.03, 0.045), P(u1, y + hgt, 0.045), P(u0, y + hgt, 0.045), mul(st, sh), ref);
+          rock.quad(P(u0, y + hgt, 0.045), P(u1, y + hgt, 0.045), P(u1, y + hgt, 0), P(u0, y + hgt, 0), mul(st, sh * 1.12), UP);
+        }
+      }
+    };
     for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
-      if (isF(x, z)) continue;
+      const tileKind = T[z * W + x];
+      if (tileKind === 1) continue;
+      if (tileKind === 2) {                                      // a chasm has no top: only its floor, far below
+        /* the floor of the pit, far below: barely rock at all, mostly the stratum's own glow (lava under the Ember Reach) */
+        const yP = -CH + (U.hash2(x, z, 51) - 0.5) * 0.6, pc = mul(pal.pit, 0.55 + 0.9 * U.hash2(x, z, 52));
+        pit.quad([x, yP, z], [x + 1, yP, z], [x + 1, yP, z + 1], [x, yP, z + 1], pc, UP, pal.pitWarm ? scale3(pc, 3.4) : null, pal.pitWarm ? null : scale3(pc, 3.4));
+        continue;
+      }
       const d = WD[z * W + x];
       const cx = [], cz = [], hy = [], pt = [];
       for (let i = 0; i < 4; i++) {
@@ -614,10 +713,19 @@ void main() {
       } else {                                  // further back: two triangles per tile are enough
         rock.quad([cx[0], hy[0], cz[0]], [cx[1], hy[1], cz[1]], [cx[2], hy[2], cz[2]], [cx[3], hy[3], cz[3]], rockCol(mx, mz, d), UP);
       }
-      for (let i = 0; i < 4; i++) {             // a face only where the rock meets open floor
+      for (let i = 0; i < 4; i++) {             // a face only where the rock meets open floor or a chasm
         const j = (i + 1) % 4, nx = x + NB[i][0], nz = z + NB[i][1];
-        if (!isF(nx, nz)) continue;
-        const yLow = -0.35, ref = [NB[i][0], 0, NB[i][1]], tv = mul(rockCol((cx[i] + cx[j]) / 2, (cz[i] + cz[j]) / 2, 1), 0.78);
+        const kind = (nx < 0 || nz < 0 || nx >= W || nz >= H) ? 0 : T[nz * W + nx];
+        if (kind === 0) continue;
+        const yLow = -0.35, ref = [NB[i][0], 0, NB[i][1]];
+        if (kind === 2) {                       // the wall keeps going down into the pit
+          const cv = mul(rockCol((cx[i] + cx[j]) / 2, (cz[i] + cz[j]) / 2, 2), 0.5);
+          rock.quad([cx[i], -CH * 0.45, cz[i]], [cx[j], -CH * 0.45, cz[j]], [cx[j], hy[j], cz[j]], [cx[i], hy[i], cz[i]], cv, ref);
+          chasmWall(rock, [cx[i], -CH * 0.45, cz[i]], [cx[j], -CH * 0.45, cz[j]], cv, ref, CH, pal);
+          continue;
+        }
+        if (paved[nz * W + nx]) { masonry(cx, cz, hy, i, j, ref, yLow); continue; }
+        const tv = mul(rockCol((cx[i] + cx[j]) / 2, (cz[i] + cz[j]) / 2, 1), 0.78);
         const m = pt.length ? pt[[3, 5, 7, 1][i]] : null;       // follows the top surface's own edge point
         if (m) {
           rock.quad([cx[i], yLow, cz[i]], [m[0], yLow, m[2]], m, [cx[i], hy[i], cz[i]], tv, ref);
@@ -632,14 +740,31 @@ void main() {
       }
     }
 
+    /* the ledges: where open floor ends in a chasm, its side drops away to the pit floor */
+    for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
+      if (!isF(x, z)) continue;
+      for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4, nx = x + NB[i][0], nz = z + NB[i][1];
+        if (!isC(nx, nz)) continue;
+        const g0 = 2 * (x + CS[i][0]), gz0 = 2 * (z + CS[i][1]), gx1 = 2 * (x + CS[j][0]), gz1 = 2 * (z + CS[j][1]);
+        const a = [pX(g0, gz0), pZ(g0, gz0)], b = [pX(gx1, gz1), pZ(gx1, gz1)], ref = [NB[i][0], 0, NB[i][1]];
+        const cv = mul(rockCol((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 1), 0.8);
+        rock.quad([a[0], -0.35, a[1]], [b[0], -0.35, b[1]], [b[0], -CH * 0.45, b[1]], [a[0], -CH * 0.45, a[1]], cv, ref);
+        chasmWall(rock, [a[0], -CH * 0.45, a[1]], [b[0], -CH * 0.45, b[1]], cv, ref, CH, pal);
+      }
+    }
+    /* halls that stand in shallow water: a sheet of it over the paving, with a dry stone here and there */
+    for (let z = 0; z < H; z++) for (let x = 0; x < W; x++)
+      if (flooded[z * W + x] && U.hash2(x, z, 39) > 0.08) sheet.quad([x, 0.012, z], [x + 1, 0.012, z], [x + 1, 0.012, z + 1], [x, 0.012, z + 1], pal.u, UP);
+
     /* ---- scenery ---- */
     const solids = [];
     const spike = (mb, x, z, rb, h, colFn, seed) => {
       mb.lathe(x, -0.04, z, [[rb * 1.15, 0], [rb, h * 0.26], [rb * 0.68, h * 0.55], [rb * 0.38, h * 0.8], [0.006, h]], 6, colFn, 0.3, seed);
     };
     /* Scenery props (stall, pillars, thrones, stalagmites, bones, torches...) are solid objects, not
-       cave wall: they go into their own buffer and are drawn without the player-dissolve cut, so a
-       stall or pillar between the camera and the player is never sliced open. */
+       cave wall: they go into their own buffers, and are never sliced open. What of them covers the
+       adventurer thins instead (see below). */
     for (const p of lvl.props) {
       const rock = prop;
       const r = new U.RNG(p.seed || 3);
@@ -648,8 +773,10 @@ void main() {
         for (let i = 0; i < n; i++) {
           const s = p.s * (i === 0 ? 1 : r.range(0.4, 0.75)), ox = i ? r.range(-0.3, 0.3) : 0, oz = i ? r.range(-0.3, 0.3) : 0;
           const col = mix(pal.w, pal.f, 0.35);
-          spike(rock, p.x + ox, p.z + oz, 0.2 * s * r.range(0.8, 1.2), s * r.range(0.85, 1.3),
+          const rb = 0.2 * s * r.range(0.8, 1.2), hs = s * r.range(0.85, 1.3);          // the same draws, in the same order, as before
+          spike(rock, p.x + ox, p.z + oz, rb, hs,
             (t) => mix(mul(col, 0.62), [col[0] * 1.25 + 0.03, col[1] * 1.18 + 0.02, col[2] * 1.05], Math.pow(t, 0.7)), p.seed + i * 13);
+          solids.push({ x: p.x + ox, z: p.z + oz, r: rb * 1.05 });                      // each spike is solid where it stands
         }
       } else if (p.k === 'rock') {
         const n = 1 + Math.floor(r.next() * 3);
@@ -786,40 +913,239 @@ void main() {
         box(0, 1.9, 0.56, 0.4, 0.18, 0.02, wd);                     // the sign: a burning wick in brass
         rock.tube(L(-0.14, 1.99, 0.56), L(-0.14, 2.03, 0.54), 0.006, 0.006, 4, LIN.iron); rock.tube(L(0.14, 1.99, 0.56), L(0.14, 2.03, 0.54), 0.006, 0.006, 4, LIN.iron);
         glow.ico(...L(0, 1.9, 0.575), 0.045, LIN.gold, 1, 0.1, 9, [2.2, 1.1, 0.35]);
+      } else if (p.k === 'waystone') {
+        /* the waystone: a rounded standing stone that remembers whoever landed beside it.
+           Its rune is cut into the face turned toward the landing. */
+        const st = mix(pal.w, pal.s, 0.55), rot = p.rot || 0, fx = Math.sin(rot), fz = Math.cos(rot);
+        const prof = [[0.31, 0], [0.27, 0.1], [0.23, 0.85], [0.16, 1.48], [0.18, 1.6], [0.03, 1.73]];
+        const rad = (h) => { for (let k = 0; k < prof.length - 1; k++) if (h >= prof[k][1] && h <= prof[k + 1][1]) return prof[k][0] + (prof[k + 1][0] - prof[k][0]) * ((h - prof[k][1]) / (prof[k + 1][1] - prof[k][1] || 1)); return 0.05; };
+        rock.lathe(p.x, -0.05, p.z, prof, 9, (t) => mul(st, 0.9 + 0.2 * t), 0.07, p.seed);
+        for (let i = 0; i < 4; i++) { const a = r.range(0, TAU), dd = r.range(0.3, 0.46); rock.ico(p.x + Math.cos(a) * dd, 0.05, p.z + Math.sin(a) * dd, r.range(0.1, 0.17), mul(pal.w, 0.9), 0, 0.25, p.seed + i); }
+        const e = scale3(LIN.teal, 1.8), at = (y) => [p.x + fx * (rad(y + 0.05) + 0.012), y, p.z + fz * (rad(y + 0.05) + 0.012)];
+        rock.tube(at(0.45), at(1.3), 0.024, 0.024, 4, LIN.teal, null, e, false);
+        for (const y of [0.72, 1.0]) { const c = at(y), l = 0.11 - (y - 0.72) * 0.12; rock.tube([c[0] - fz * l, y, c[2] + fx * l], [c[0] + fz * l, y, c[2] - fx * l], 0.02, 0.02, 4, LIN.teal, null, e, false); }
+        rock.ico(at(1.44)[0], 1.44, at(1.44)[2], 0.04, LIN.teal, 0, 0, p.seed, null, scale3(LIN.teal, 2.2));
+      } else if (p.k === 'beam') {
+        /* a pit prop in the old diggings: two posts, a lintel, a brace, and a lantern hanging in the middle */
+        const rot = Math.atan2(-p.dx, -p.dz), cf = Math.cos(rot), sf = Math.sin(rot), L = (dx, y, dz) => [p.x + dx * cf + dz * sf, y, p.z - dx * sf + dz * cf];
+        for (const sx of [-1, 1]) {
+          rock.tube(L(sx * 0.6, -0.05, 0.14), L(sx * 0.52, 2.3, 0), 0.075, 0.066, 5, LIN.woodDark);
+          rock.tube(L(sx * 0.64, -0.05, -0.14), L(sx * 0.54, 2.26, 0), 0.06, 0.052, 5, LIN.woodDark);
+        }
+        rock.tube(L(-0.76, 2.37, 0), L(0.76, 2.37, 0), 0.085, 0.085, 5, LIN.woodDark);
+        rock.tube(L(-0.5, 0.5, 0), L(0.5, 2.2, 0), 0.035, 0.035, 4, LIN.wood);
+        rock.tube(L(0, 2.3, 0), L(0, 2.06, 0), 0.01, 0.01, 4, LIN.iron);
+        rock.box(...L(0, 1.97, 0), 0.17, 0.2, 0.17, LIN.iron, rot);
+        glow.box(...L(0, 1.97, 0), 0.125, 0.15, 0.125, [1.0, 0.8, 0.45], rot, [2.6, 1.9, 0.8]);
+      } else if (p.k === 'rail') {
+        const hz = p.horiz, P = (a, o) => (hz ? [p.x + a, 0.03, p.z + o] : [p.x + o, 0.03, p.z + a]);      // a: along the track, o: across it
+        for (const o of [-0.3, 0.3]) rock.box(...P(0, o), hz ? 1.0 : 0.05, 0.04, hz ? 0.05 : 1.0, LIN.iron);
+        for (const a of [-0.33, 0, 0.33]) rock.box(...P(a, 0), hz ? 0.13 : 0.86, 0.03, hz ? 0.86 : 0.13, LIN.woodDark);
+      } else if (p.k === 'cart') {
+        const hz = p.horiz;
+        rock.box(p.x, 0.55, p.z, hz ? 1.1 : 0.68, 0.44, hz ? 0.68 : 1.1, LIN.iron);
+        rock.box(p.x, 0.78, p.z, hz ? 0.98 : 0.56, 0.02, hz ? 0.56 : 0.98, mul(LIN.iron, 0.4));
+        rock.box(p.x, 0.36, p.z, hz ? 0.84 : 0.52, 0.08, hz ? 0.52 : 0.84, LIN.woodDark);
+        for (const a of [-0.38, 0.38]) for (const o of [-0.4, 0.4]) {
+          const c = hz ? [p.x + a, 0.14, p.z + o] : [p.x + o, 0.14, p.z + a], w = hz ? [0.07, 0] : [0, 0.07];
+          rock.tube([c[0] - w[0], c[1], c[2] - w[1]], [c[0] + w[0], c[1], c[2] + w[1]], 0.14, 0.14, 8, LIN.woodDark);
+        }
+        for (let i = 0; i < 6; i++) {                                   // ore in the cart, and gold among it
+          const a = r.range(-0.34, 0.34), o = r.range(-0.2, 0.2), rich = i < 2, c = hz ? [p.x + a, 0.78, p.z + o] : [p.x + o, 0.78, p.z + a];
+          rock.ico(c[0], c[1], c[2], r.range(0.08, 0.14), rich ? LIN.gold : mul(pal.w, 0.8), 0, 0.3, p.seed + i, rich ? [0.5, 0.38, 0.1] : null);
+        }
+      } else if (p.k === 'crate') {
+        const s = p.s, rot = p.rot || 0, cf = Math.cos(rot), sf = Math.sin(rot);
+        rock.box(p.x, 0.32 * s, p.z, 0.6 * s, 0.6 * s, 0.6 * s, LIN.wood, rot);
+        for (const ex of [-1, 1]) for (const ez of [-1, 1])
+          rock.tube([p.x + (ex * 0.3 * cf + ez * 0.3 * sf) * s, -0.01, p.z - (ex * 0.3 * sf - ez * 0.3 * cf) * s], [p.x + (ex * 0.3 * cf + ez * 0.3 * sf) * s, 0.63 * s, p.z - (ex * 0.3 * sf - ez * 0.3 * cf) * s], 0.028 * s, 0.028 * s, 4, LIN.woodDark);
+        for (const y of [0.1, 0.53]) rock.box(p.x, y * s, p.z, 0.64 * s, 0.045 * s, 0.64 * s, LIN.woodDark, rot);
+      } else if (p.k === 'bigshroom') {
+        /* one of the great fungi of the grove: a tall pale stalk under a wide violet cap flecked with pale spots */
+        const s = p.s, h = 1.7 * s + 0.7, capR = 0.95 * s, tx = p.x + r.range(-0.12, 0.12) * h, tz = p.z + r.range(-0.12, 0.12) * h;
+        const DP = [[1, 0], [0.93, 0.26], [0.64, 0.52], [0.3, 0.7], [0, 0.77]];
+        const domeY = (q) => { for (let k = 0; k < DP.length - 1; k++) if (q <= DP[k][0] && q >= DP[k + 1][0]) return DP[k][1] + (DP[k + 1][1] - DP[k][1]) * ((DP[k][0] - q) / (DP[k][0] - DP[k + 1][0])); return 0; };
+        rock.tube([p.x, -0.05, p.z], [tx, h, tz], 0.2 * s + 0.06, 0.14 * s + 0.04, 7, LIN.stem);
+        const cc = mix(D.C_SHROOM, [0.5, 0.2, 0.55], 0.5);
+        glow.lathe(tx, h - 0.02, tz, DP.map(([q, y]) => [capR * q, capR * y]), 10, (t) => mix(mul(cc, 0.5), cc, t), 0.1, p.seed, null, scale3(D.C_SHROOM, 0.35));
+        for (let i = 0; i < 5; i++) {
+          const a = r.range(0, TAU), q = r.range(0.15, 0.72);
+          glow.ico(tx + Math.cos(a) * capR * q, h - 0.02 + capR * domeY(q) + 0.006, tz + Math.sin(a) * capR * q, 0.07 * s, LIN.wax, 0, 0.1, p.seed + i, null, null, 1, 0.3, 1);
+        }
+      } else if (p.k === 'fern') {
+        const n = 6 + Math.floor(r.next() * 3), g = mix(pal.m, U.hexToLinear(0x9fd858), 0.5);
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * TAU + r.range(-0.25, 0.25), L = r.range(0.34, 0.6), w = r.range(0.07, 0.1), bx = Math.cos(a), bz = Math.sin(a);
+          const P = (t, k, lift) => [p.x + bx * L * t - bz * k, 0.03 + lift, p.z + bz * L * t + bx * k];
+          rock.quad(P(0, -0.015, 0), P(0, 0.015, 0), P(0.5, w, L * 0.42), P(0.5, -w, L * 0.42), g, UP);             // each frond rises, then droops at the tip
+          rock.quad(P(0.5, -w, L * 0.42), P(0.5, w, L * 0.42), P(1, 0.004, L * 0.36), P(1, -0.004, L * 0.36), mul(g, 1.15), UP);
+        }
+      } else if (p.k === 'grass' || p.k === 'reed') {
+        const reed = p.k === 'reed', n = reed ? 5 + Math.floor(r.next() * 4) : 8 + Math.floor(r.next() * 5);
+        const g = reed ? mix(pal.m, LIN.teal, 0.3) : mix(pal.m, U.hexToLinear(0xc8e86a), 0.45);
+        for (let i = 0; i < n; i++) {                                  // blades splaying from one root: some face every camera angle
+          const a = r.range(0, TAU), rr = r.range(0, 0.12), bx = p.x + Math.cos(a) * rr, bz = p.z + Math.sin(a) * rr;
+          const h = reed ? r.range(0.5, 1.0) : r.range(0.12, 0.3), lean = r.range(0.03, 0.1), la = r.range(0, TAU), px = Math.cos(a + 1.57) * 0.016, pz = Math.sin(a + 1.57) * 0.016;
+          rock.tri([bx - px, 0, bz - pz], [bx + px, 0, bz + pz], [bx + Math.cos(la) * lean, h, bz + Math.sin(la) * lean], mul(g, r.range(0.85, 1.15)), [Math.cos(a), 0.3, Math.sin(a)]);
+          if (reed) glow.ico(bx + Math.cos(la) * lean, h, bz + Math.sin(la) * lean, 0.035, mix(LIN.teal, [0.5, 0.9, 0.6], 0.4), 0, 0, p.seed + i, null, scale3(LIN.teal, 0.4));
+        }
+      } else if (p.k === 'root') {
+        const n = 2 + Math.floor(r.next() * 3), sx = -p.dz, sz = p.dx;                        // along the wall face
+        for (let i = 0; i < n; i++) {
+          const off = r.range(-0.32, 0.32), x0 = p.x + sx * off + p.dx * 0.03, z0 = p.z + sz * off + p.dz * 0.03, y0 = r.range(1.3, 2.3);
+          let a = [x0, y0, z0];
+          for (let k = 1; k <= 4; k++) {                                                         // hanging roots, wavering as they go
+            const b = [x0 + sx * r.range(-0.07, 0.07) - p.dx * r.range(0, 0.04) * k, y0 * (4 - k) / 4, z0 + sz * r.range(-0.07, 0.07) - p.dz * r.range(0, 0.04) * k];
+            rock.tube(a, b, 0.028 - k * 0.005, 0.024 - k * 0.005, 4, LIN.bark);
+            a = b;
+          }
+        }
+      } else if (p.k === 'web') {
+        const sx = -p.dz, sz = p.dx, cx0 = p.x + p.dx * 0.03, cz0 = p.z + p.dz * 0.03, cy = 0.1 + r.range(0, 0.25), R = r.range(0.42, 0.6), col = U.hexToLinear(0xc4c8d2);
+        const P = (ang, k) => [cx0 + sx * Math.cos(ang) * R * k, cy + Math.sin(ang) * R * k * 0.9, cz0 + sz * Math.cos(ang) * R * k];
+        for (let i = 0; i <= 5; i++) { const a = (i / 5) * Math.PI; rock.tube(P(a, 0.05), P(a, 1), 0.007, 0.004, 3, col); }                   // the spokes
+        for (const k of [0.38, 0.68, 0.96]) for (let i = 0; i < 8; i++) rock.tube(P((i / 8) * Math.PI, k), P(((i + 1) / 8) * Math.PI, k), 0.005, 0.005, 3, col);   // the threads between them
+      } else if (p.k === 'fire') {
+        for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + r.range(-0.2, 0.2); rock.ico(p.x + Math.cos(a) * 0.46, 0.05, p.z + Math.sin(a) * 0.46, r.range(0.11, 0.16), mul(pal.w, r.range(0.8, 1.0)), 0, 0.25, p.seed + i); }
+        for (let i = 0; i < 3; i++) { const a = i * 2.1 + r.range(0, 0.5); rock.tube([p.x - Math.cos(a) * 0.3, 0.03, p.z - Math.sin(a) * 0.3], [p.x + Math.cos(a) * 0.3, 0.14, p.z + Math.sin(a) * 0.3], 0.06, 0.055, 5, LIN.woodDark); }
+        glow.disc(p.x, 0.05, p.z, () => 0.3, 9, [0.6, 0.12, 0.02], [1.4, 0.5, 0.1]);           // the coals
+        flame.lathe(p.x, 0.06, p.z, [[0.001, 0], [0.16, 0.07], [0.19, 0.2], [0.11, 0.4], [0.006, 0.62]], 7, FLAME, 0, 0, null, null, r.next());
+      } else if (p.k === 'log') {
+        rock.tube([p.x - Math.cos(p.rot) * 0.45, 0.1, p.z - Math.sin(p.rot) * 0.45], [p.x + Math.cos(p.rot) * 0.45, 0.1, p.z + Math.sin(p.rot) * 0.45], 0.11, 0.1, 7, LIN.bark, null, null, true);
+      } else if (p.k === 'candle') {
+        for (let i = 0, n = 2 + Math.floor(r.next() * 3); i < n; i++) {
+          const x = p.x + r.range(-0.14, 0.14), z = p.z + r.range(-0.14, 0.14), h = r.range(0.08, 0.26);
+          rock.cyl(x, h / 2 - 0.01, z, 0.028, 0.026, h, 6, LIN.wax);
+          flame.lathe(x, h - 0.01, z, [[0.001, 0], [0.014, 0.008], [0.017, 0.026], [0.01, 0.05], [0.001, 0.07]], 5, FLAME, 0, 0, null, null, r.next());
+        }
+      } else if (p.k === 'ice') {
+        ice.disc(p.x, 0.016, p.z, (a) => poolR(p, a), 36, mix(LIN.ice, pal.f, 0.22));
+        for (let i = 0; i < 6; i++) {                                  // cracks running out across the frozen surface
+          const a = r.range(0, TAU), a2 = a + r.range(-0.4, 0.4), r0 = r.range(0, p.r * 0.3), r1 = p.r * r.range(0.6, 0.95), am = (a + a2) / 2;
+          const q = [[p.x + Math.cos(a) * r0, 0.022, p.z + Math.sin(a) * r0], [p.x + Math.cos(am) * (r0 + r1) / 2, 0.022, p.z + Math.sin(am) * (r0 + r1) / 2], [p.x + Math.cos(a2) * r1, 0.022, p.z + Math.sin(a2) * r1]];
+          for (let k = 0; k < 2; k++) ice.tube(q[k], q[k + 1], 0.012, 0.008, 3, mul(LIN.snow, 0.75), null, null, false, 0.25);
+        }
+      } else if (p.k === 'icespike') {
+        const s = p.s;
+        glow.lathe(p.x, -0.04, p.z, [[0.3 * s, 0], [0.24 * s, s * 0.3], [0.15 * s, s * 0.6], [0.08 * s, s * 0.85], [0.005, s * 1.15]], 5, (t) => mix(mix(LIN.ice, pal.w, 0.25), LIN.snow, t * 0.8), 0.35, p.seed, null, scale3([0.3, 0.5, 0.7], 0.4));
+      } else if (p.k === 'falls') {
+        const sx = -p.dz, sz = p.dx, w = p.w, hgt = Math.min(p.h || 8, 8.5), n = 7;
+        for (let i = 0; i < n; i++) {                                  // stacked strips, bowing out from the rock as they fall
+          const y0 = 0.04 + (hgt * i) / n, y1 = 0.04 + (hgt * (i + 1)) / n, b0 = 0.05 + 0.07 * Math.sin((Math.PI * i) / n), b1 = 0.05 + 0.07 * Math.sin((Math.PI * (i + 1)) / n);
+          const w0 = w * (1 - (0.15 * i) / n), w1 = w * (1 - (0.15 * (i + 1)) / n);
+          falls.quad([p.x + (sx * w0) / 2 - p.dx * b0, y0, p.z + (sz * w0) / 2 - p.dz * b0], [p.x - (sx * w0) / 2 - p.dx * b0, y0, p.z - (sz * w0) / 2 - p.dz * b0],
+                     [p.x - (sx * w1) / 2 - p.dx * b1, y1, p.z - (sz * w1) / 2 - p.dz * b1], [p.x + (sx * w1) / 2 - p.dx * b1, y1, p.z + (sz * w1) / 2 - p.dz * b1], [1, 1, 1], [p.dx, 0, p.dz]);
+        }
+      } else if (p.k === 'column') {
+        const s = p.s, h = p.h, rr = 0.27 * s, st = mix(pal.s, pal.p, 0.4);
+        rock.box(p.x, 0.07, p.z, 0.78 * s, 0.16, 0.78 * s, mul(st, 0.92));
+        rock.cyl(p.x, 0.16 + (h - 0.16) / 2, p.z, rr, rr * 0.92, h - 0.16, 10, mul(st, 0.86));
+        for (let y = 0.62; y < h - 0.12; y += 0.5) rock.cyl(p.x, y, p.z, rr * 1.04, rr * 1.04, 0.03, 10, mul(st, 0.66));          // the joints between drums
+        if (h > 2) { rock.box(p.x, h + 0.07, p.z, 0.74 * s, 0.14, 0.74 * s, st); rock.box(p.x, h + 0.2, p.z, 0.84 * s, 0.12, 0.84 * s, mul(st, 1.06)); }
+        else rock.ico(p.x, h, p.z, rr * 0.98, mul(st, 1.05), 1, 0.35, p.seed, null, null, 1, 0.32, 1);          // broken off short
+      } else if (p.k === 'lintel') {
+        const along = p.rot === 0, len = p.len;
+        rock.box(p.x, p.y + 0.17, p.z, along ? len + 0.3 : 0.56, 0.34, along ? 0.56 : len + 0.3, mix(pal.s, pal.p, 0.3));
+        rock.box(p.x, p.y + 0.37, p.z, along ? len + 0.2 : 0.5, 0.06, along ? 0.5 : len + 0.2, mul(pal.s, 0.85));
+      } else if (p.k === 'arch') {
+        /* an arch over a doorway: two jambs of dressed stone, a lintel, and a keystone */
+        const c = Math.cos(p.rot), s = Math.sin(p.rot), st = mix(pal.s, pal.p, 0.35), at = (dx, y, dz) => [p.x + dx * c + dz * s, y, p.z - dx * s + dz * c], half = p.span / 2;
+        for (const sg of [-1, 1]) {
+          rock.box(...at(sg * (half + 0.14), 1.3, 0), 0.3, 2.6, 0.34, mul(st, sg > 0 ? 1 : 0.94), p.rot);
+          for (let k = 0; k < 5; k++) rock.box(...at(sg * (half + 0.14), 0.26 + k * 0.52, 0), 0.33, 0.03, 0.37, mul(st, 0.72), p.rot);
+        }
+        rock.box(...at(0, 2.76, 0), p.span + 0.68, 0.32, 0.4, st, p.rot);
+        rock.box(...at(0, 3.0, 0), p.span + 0.9, 0.16, 0.46, mul(st, 0.9), p.rot);
+        rock.box(...at(0, 2.62, 0), 0.24, 0.3, 0.42, mul(st, 1.12), p.rot);
+      } else if (p.k === 'sarc') {
+        const st = mix(pal.s, pal.p, 0.3);
+        rock.box(p.x, 0.26, p.z, 0.9, 0.56, 1.9, mul(st, 0.92), p.rot);
+        rock.box(p.x, 0.58, p.z, 1.0, 0.1, 2.02, st, p.rot);
+        rock.box(p.x, 0.68, p.z, 0.62, 0.1, 1.5, mul(st, 1.06), p.rot);
+        rock.box(p.x, 0.5, p.z, 0.94, 0.03, 1.94, mul(st, 0.7), p.rot);                         // a line cut round the coffin
+      } else if (p.k === 'basalt') {
+        const s = p.s, rr = 0.42 * s, h = p.h, col = mix(U.hexToLinear(0x2a2426), pal.w, 0.35), n = 6;
+        const P = (i, y, k) => [p.x + Math.cos(p.rot + (i / n) * TAU) * rr * k, y, p.z + Math.sin(p.rot + (i / n) * TAU) * rr * k];
+        for (let i = 0; i < n; i++) {                                 // six sides, each its own shade: a column of the organ-pipe rock
+          const am = p.rot + ((i + 0.5) / n) * TAU, out = [Math.cos(am), 0, Math.sin(am)], sh = 0.82 + 0.36 * U.hash2(i, p.seed, 17);
+          rock.quad(P(i, -0.05, 1), P(i + 1, -0.05, 1), P(i + 1, h - 0.07, 0.96), P(i, h - 0.07, 0.96), mul(col, sh), out);
+          rock.quad(P(i, h - 0.07, 0.96), P(i + 1, h - 0.07, 0.96), P(i + 1, h, 0.84), P(i, h, 0.84), mul(col, sh * 1.1), [out[0] * 0.7, 0.7, out[2] * 0.7]);
+        }
+        rock.poly([P(0, h, 0.84), P(1, h, 0.84), P(2, h, 0.84), P(3, h, 0.84), P(4, h, 0.84), P(5, h, 0.84)], mul(col, 1.15), UP);
+      } else if (p.k === 'vent') {
+        rock.disc(p.x, 0.02, p.z, (a) => 0.26 + 0.05 * Math.sin(a * 5 + p.seed), 9, [0.02, 0.012, 0.01], [0.5, 0.16, 0.03]);      // the mouth of the vent, faintly alive
+        for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + r.range(-0.2, 0.2); rock.ico(p.x + Math.cos(a) * 0.44, 0.04, p.z + Math.sin(a) * 0.44, r.range(0.1, 0.16), mul(pal.w, 0.75), 0, 0.25, p.seed + i); }
+      } else if (p.k === 'rune') {
+        rock.box(p.x, 0.012, p.z, 0.9, 0.03, 0.9, mul(pal.s, 0.7));
+        rock.cyl(p.x, 0.022, p.z, 0.34, 0.34, 0.022, 20, mul(pal.s, 0.45));
+        rock.cyl(p.x, 0.034, p.z, 0.25, 0.25, 0.014, 20, mul(pal.s, 0.62));
       } else if (p.k === 'spike') {
         rock.box(p.x, 0.012, p.z, 0.9, 0.03, 0.9, mul(pal.w, 0.75), 0.785);
       }
+      /* 'post' is a collider only: the prop it belongs to draws itself */
     }
 
     /* ---- bake static light into vertices ---- */
     bakeMesh(floor, lvl, grid); bakeMesh(rock, lvl, grid); bakeMesh(prop, lvl, grid); bakeMesh(glow, lvl, grid); bakeMesh(water, lvl, grid);
+    bakeMesh(pit, lvl, grid); bakeMesh(ice, lvl, grid); bakeMesh(sheet, lvl, grid);
 
     const group = new THREE.Group();
     const add = (mb, mat, cast, recv) => { if (!mb.p.length) return null; const m = new THREE.Mesh(mb.geometry(), mat); m.castShadow = !!cast; m.receiveShadow = !!recv; m.matrixAutoUpdate = false; group.add(m); return m; };
-    add(floor, ED.makeLit({ roughness: 0.93 }), false, true);
+    add(floor, ED.makeLit({ roughness: pal.gloss }), false, true);                 // the floor is always the group's first child
     const rockMesh = add(rock, ED.makeLit({ cut: true }), true, true);
     if (rockMesh) {
       rockMesh.customDepthMaterial = cutShadow(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), rockMesh.material.userData);
       rockMesh.customDistanceMaterial = cutShadow(new THREE.MeshDistanceMaterial(), rockMesh.material.userData);
     }
-    add(prop, ED.makeLit({ roughness: 0.78 }), true, true);
-    add(glow, ED.makeLit({ roughness: 0.38 }), true, true);
+    /* Scenery props (stall, pillars, thrones, stalagmites, bones, torches...) are solid objects, not
+       cave wall: they go into their own buffers and are never sliced open. What covers the adventurer
+       thins instead, through the same opening the rock is dissolved in. */
+    const propMesh = add(prop, ED.makeLit({ roughness: 0.78 }), true, true);
+    const glowMesh = add(glow, ED.makeLit({ roughness: 0.38 }), true, true);
     add(water, ED.makeWater(), false, true);
+    const sheetMat = ED.makeWater({ transparent: true, opacity: 0.62, roughness: 0.04 });     // standing water you can see the paving through
+    sheetMat.customProgramCacheKey = () => 'edlitwater2';
+    add(sheet, sheetMat, false, true);
+    add(ice, ED.makeLit({ detail: false, roughness: 0.1, metalness: 0.12 }), false, true);
+    add(pit, ED.makeLit({ detail: true, roughness: 1 }), false, false);
+    add(falls, ED.makeFalls(bio.id === 'flooded' ? [0.6, 0.95, 0.9] : [0.75, 0.85, 0.95]), false, false);
     add(lava, ED.makeLava(), false, false);
     add(flame, ED.makeFlame(), false, false);
     /* Only scenery that is actually drawn as a solid obstacle blocks movement. Pools (water and
-       lava) are hazards you can wade into, and the cave-mouth shaft is just a column of light:
-       neither may leave an invisible collider behind. */
-    const SOLID_KIND = { stalag: 1, crystal: 1, pillar: 1, throne: 1, stall: 1 };
-    const solidsList = lvl.props.filter((p) => p.r && SOLID_KIND[p.k]).map((p) => ({ x: p.x, z: p.z, r: p.r * 0.9 }));
+       lava) are hazards you can wade into, the ice of a frozen lake is a floor you slide on, and
+       the cave-mouth shaft is just a column of light: none may leave an invisible collider behind. */
+    const SOLID_KIND = { stalag: 0, crystal: 1, pillar: 1, throne: 1, stall: 1, post: 1, waystone: 1, beam: 1, cart: 1, crate: 1, column: 1, sarc: 1, basalt: 1, bigshroom: 1, fire: 1, icespike: 1 };
+    /* Each solid thing gets a collider that fits what is drawn: a box for the things built from boxes (coffins,
+       carts, crates, the stall), turned the way the mesh is turned; a circle for the round ones; two small
+       circles for the two posts of a pit prop, so the doorway between them stays open. Stalagmites were
+       given their colliders above, one per spike, while their meshes were being made. */
+    const colliderFor = D.colliderFor;
+    for (const p of lvl.props) if (p.r && SOLID_KIND[p.k]) { const c = colliderFor(p); if (Array.isArray(c)) solids.push(...c); else solids.push(c); }
+    const solidsList = solids;
+    const ofKind = (k, fn) => lvl.props.filter((p) => p.k === k).map(fn);
+    /* Share the exact height of the generated ground with pickups. The floor is gently
+       uneven, and paved slabs sit a little above the base floor mesh. */
+    const floorHeight = (x, z) => {
+      const tx = Math.floor(x), tz = Math.floor(z);
+      let y = fh(x, z);
+      if (tx >= 0 && tz >= 0 && tx < W && tz < H && paved[tz * W + tx]) y = Math.max(y, 0.052);
+      return y;
+    };
 
     return {
-      group, braziers, pools, solids: solidsList, rockMat: rockMesh.material, rock: rockMesh,
-      glows: lvl.props.filter((p) => p.k === 'torch').map((p) => ({ x: p.x - p.dx * 0.2, y: 1.02, z: p.z - p.dz * 0.2, kind: 'torch' }))
+      group, braziers, pools, solids: solidsList, floorHeight, rockMat: rockMesh.material, rock: rockMesh,
+      falls: ofKind('falls', (p) => ({ x: p.x - p.dx * 0.45, z: p.z - p.dz * 0.45, w: p.w })),
+      glows: ofKind('torch', (p) => ({ x: p.x - p.dx * 0.2, y: 1.02, z: p.z - p.dz * 0.2, kind: 'torch' }))
         .concat(braziers.map((b) => ({ x: b.x, y: b.y, z: b.z, kind: 'torch' })))
-        .concat(lvl.props.filter((p) => p.k === 'crystal').map((p) => ({ x: p.x, y: 0.55 * p.s + 0.15, z: p.z, kind: 'crystal', s: p.s })))
-        .concat(lvl.props.filter((p) => p.k === 'lava').map((p) => ({ x: p.x, y: 0.1, z: p.z, kind: 'lava', s: p.r })))
-        .concat(stallGlows),
+        .concat(ofKind('crystal', (p) => ({ x: p.x, y: 0.55 * p.s + 0.15, z: p.z, kind: 'crystal', s: p.s })))
+        .concat(ofKind('lava', (p) => ({ x: p.x, y: 0.1, z: p.z, kind: 'lava', s: p.r })))
+        .concat(stallGlows)
+        .concat(ofKind('waystone', (p) => ({ x: p.x, y: 1.0, z: p.z, kind: 'way' })))
+        .concat(ofKind('fire', (p) => ({ x: p.x, y: 0.5, z: p.z, kind: 'torch' })))
+        .concat(ofKind('candle', (p) => ({ x: p.x, y: 0.22, z: p.z, kind: 'lamp' })))
+        .concat(ofKind('bigshroom', (p) => ({ x: p.x, y: 1.7 * p.s + 1.5, z: p.z, kind: 'crystal', s: 0.9 })))
+        .concat(ofKind('falls', (p) => ({ x: p.x - p.dx * 0.45, y: 0.5, z: p.z - p.dz * 0.45, kind: 'mist', s: p.w })))
+        .concat(ofKind('vent', (p) => ({ x: p.x, y: 0.14, z: p.z, kind: 'lava', s: 0.4 }))),
       dispose: () => { group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
     };
   };

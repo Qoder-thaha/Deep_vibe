@@ -140,7 +140,7 @@
     const armSword = part('pl.arm', armBuild, hips, -0.225, 0.375, 0);
     const armLan = part('pl.arm', armBuild, hips, 0.225, 0.375, 0);
     armSword.rotation.order = 'YXZ'; armLan.rotation.order = 'YXZ';
-    part('pl.sword', () => {                        // grip, pommel, crossguard, a long diamond-section blade
+    const sword = part('pl.sword', () => {          // grip, pommel, crossguard, a long diamond-section blade
       const b = new ED.MB(), grip = hx(0x2b1c14);
       b.tube([0, 0.07, 0], [0, -0.07, 0], 0.018, 0.018, 6, grip);
       for (const y of [0.035, 0, -0.035]) b.cyl(0, y, 0, 0.021, 0.021, 0.012, 6, C.brass);
@@ -150,6 +150,12 @@
       b.tube([0, -0.1, 0], [0, -0.66, 0], 0.042, 0.0, 4, C.steel, null, null, true, 0.26);
       return b;
     }, armSword, 0, -0.4, 0.012);
+    /* A real bottle follows the right hand during the healing animation. It is hidden at rest. */
+    const potionBottle = new THREE.Mesh(M.potionGeo(), M.material({ roughness: 0.28, detail: false }));
+    potionBottle.position.set(0, -0.43, 0.075);
+    potionBottle.scale.setScalar(0.68);
+    potionBottle.castShadow = false; potionBottle.receiveShadow = false; potionBottle.visible = false;
+    armSword.add(potionBottle);
     /* the lantern hangs from a ring at the hand: cap, cage, glass, oil reservoir, flame */
     const lantern = group(armLan, 0, -0.4, 0.035);
     part('pl.lantern', () => {
@@ -182,14 +188,14 @@
     const trail = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     trail.frustumCulled = false;
     trailPivot.add(trail);
-    return { root, hips, torso, head, cape, legL, legR, kneeL, kneeR, armSword, armLan, lantern, trail, trailPivot, mat };
+    return { root, hips, torso, head, cape, legL, legR, kneeL, kneeR, armSword, armLan, sword, potionBottle, lantern, trail, trailPivot, mat };
   };
 
   /* ---------------- the Wickwright ----------------
      A stout old pedlar in a patched coat, bent under a frame of wares: bottles and candles on
      shelves, lanterns on hooks, a crooked staff with a lamp, and a long pipe. Faces +Z. */
   M.merchant = function () {
-    const mat = M.material({ roughness: 0.82 });
+    const mat = M.material({ roughness: 0.82 });     // opaque materials keep the merchant and stall visually stable
     const K = { coat: hx(0x4a2434), coatDark: hx(0x2e1620), patch: hx(0x7a5a2c), patch2: hx(0x2c4a48), rope: hx(0xa88a58), cap: hx(0x9c7c34), capDark: hx(0x5c421a),
       fur: hx(0x5a5048), beard: hx(0xd6cdbd), skin: hx(0xd9a37a), wax: hx(0xe6d6a8) };
     const part = (key, build, parent, x, y, z) => {
@@ -415,6 +421,7 @@
   }
   M.golem = () => golem('golem', golemParts('golem', C.golem, C.golemDark, false), 1);
   M.warden = () => golem('warden', golemParts('warden', C.basalt, C.basaltDark, true), 1.3);
+  M.magma = () => golem('magma', golemParts('magma', hx(0x6a3226), hx(0x3e1c16), true), 1.06);
 
   M.king = function () {
     const mat = M.material({ roughness: 0.55 });
@@ -449,13 +456,16 @@
 
   /* ---------------- treasure ---------------- */
   M.coinGeo = () => geo('coin', () => { const b = new ED.MB(); b.cyl(0, 0, 0, 0.13, 0.13, 0.028, 10, LIN.gold, 0, [0.55, 0.38, 0.1]); b.cyl(0, 0.016, 0, 0.085, 0.085, 0.004, 10, [0.95, 0.7, 0.22], 0, [0.6, 0.42, 0.12]); return b; });
-  M.gemGeo = (col) => geo('gem' + (col ? 'v' : 'c'), () => {
-    const b = new ED.MB(), c = col || CYAN, g = col ? VIOLET_GLOW : CYAN_GLOW;
+  M.gemGeo = (violet) => geo(violet ? 'gemv' : 'gemc', () => {
+    /* the flag is read first: mixing a colour with `true` gives NaN */
+    const b = new ED.MB(), c = violet ? VIOLET : CYAN, g = violet ? VIOLET_GLOW : CYAN_GLOW;
     b.tube([0, 0.2, 0], [0, 0.09, 0], 0.0, 0.13, 6, mix(c, [1, 1, 1], 0.5), null, g);
     b.tube([0, 0.09, 0], [0, -0.02, 0], 0.13, 0.05, 6, c, null, g);
     b.tube([0, -0.02, 0], [0, -0.11, 0], 0.05, 0.0, 6, mix(c, [0, 0, 0], 0.4), null, g);
     return b;
   });
+  /* the spark the Cinder Wisp looses: a mote of fire outside the lit kit, drawn plain and bright */
+  M.sparkGeo = () => geo('spark', () => { const b = new ED.MB(); b.ico(0, 0, 0, 0.07, [1.0, 0.72, 0.25], 1, 0, 0); return b; });
   M.heartGeo = () => geo('heart', () => {
     const b = new ED.MB(), c = [0.9, 0.1, 0.16], g = [1.3, 0.14, 0.2];
     b.ico(-0.062, 0.12, 0, 0.075, c, 0, 0, 0, g); b.ico(0.062, 0.12, 0, 0.075, c, 0, 0, 0, g);
@@ -470,10 +480,26 @@
     return b;
   });
   M.keyGeo = () => geo('key', () => {
+    /* tube() takes (warm, cool): the glow belongs in the warm channel, and the ring wants its ends left open */
     const b = new ED.MB(), g = [2.4, 1.7, 0.45];
-    for (let k = 0; k < 10; k++) { const a0 = (k / 10) * TAU, a1 = ((k + 1) / 10) * TAU; b.tube([Math.cos(a0) * 0.07, 0.1 + Math.sin(a0) * 0.07, 0], [Math.cos(a1) * 0.07, 0.1 + Math.sin(a1) * 0.07, 0], 0.02, 0.02, 5, LIN.gold, g, true); }
+    for (let k = 0; k < 10; k++) { const a0 = (k / 10) * TAU, a1 = ((k + 1) / 10) * TAU; b.tube([Math.cos(a0) * 0.07, 0.1 + Math.sin(a0) * 0.07, 0], [Math.cos(a1) * 0.07, 0.1 + Math.sin(a1) * 0.07, 0], 0.02, 0.02, 5, LIN.gold, g, null, false); }
     b.box(0, -0.1, 0, 0.028, 0.2, 0.028, LIN.gold, 0, g);
     b.box(0.04, -0.17, 0, 0.06, 0.026, 0.028, LIN.gold, 0, g); b.box(0.035, -0.11, 0, 0.05, 0.026, 0.028, LIN.gold, 0, g);
+    return b;
+  });
+  /* the two things that can be hurled: a squat flask of fire and a slim vial of frost */
+  M.fireGeo = () => geo('fire', () => {
+    const b = new ED.MB();
+    b.ico(0, 0.11, 0, 0.11, [0.9, 0.32, 0.06], 1, 0, 0, [1.3, 0.42, 0.08]);
+    b.cyl(0, 0.22, 0, 0.034, 0.034, 0.09, 6, [0.6, 0.72, 0.75]);
+    b.cyl(0, 0.275, 0, 0.042, 0.042, 0.03, 6, LIN.woodDark);
+    return b;
+  });
+  M.frostGeo = () => geo('frost', () => {
+    const b = new ED.MB();
+    b.ico(0, 0.11, 0, 0.11, [0.5, 0.85, 1.0], 1, 0, 0, null, [0.25, 0.6, 1.1]);
+    b.cyl(0, 0.22, 0, 0.034, 0.034, 0.09, 6, [0.6, 0.72, 0.75]);
+    b.cyl(0, 0.275, 0, 0.042, 0.042, 0.03, 6, LIN.woodDark);
     return b;
   });
 
@@ -570,6 +596,48 @@
     return { root, mat };
   };
 
+  /* the column of fire a vent breathes: hidden until the trap's state shows and stretches it */
+  M.vent = function () {
+    const root = new THREE.Group(), b = new ED.MB();
+    b.attrs = { aPhase: [], aH: [] };
+    b.lathe(0, 0, 0, [[0.001, 0], [0.3, 0.12], [0.34, 0.4], [0.2, 0.95], [0.006, 1.5]], 7, ED.FLAME, 0, 0, null, null, 0.37);
+    const flame = new THREE.Mesh(b.geometry(), ED.makeFlame());
+    flame.visible = false; flame.frustumCulled = false;
+    root.add(flame);
+    const c = new ED.MB();
+    c.disc(0, 0.032, 0, () => 0.27, 10, [0.3, 0.06, 0.01], [1.6, 0.6, 0.12]);           // the coals in its throat
+    const core = mesh(geo('vent.core', () => c), M.material({ roughness: 0.9 }));
+    root.add(core);
+    return { root, flame, mat: core.material };
+  };
+
+  /* a rune plate waking up: a ring of violet light and six spokes, cut into the stone */
+  M.rune = function () {
+    const mat = M.material({ roughness: 0.5 }), root = new THREE.Group(), e = [0.6, 0.3, 1.5];
+    root.add(mesh(geo('rune', () => {
+      const b = new ED.MB(), n = 20, P = (a, r) => [Math.cos(a) * r, 0, Math.sin(a) * r];
+      for (let i = 0; i < n; i++) { const a0 = (i / n) * TAU, a1 = ((i + 1) / n) * TAU; b.quad(P(a0, 0.24), P(a1, 0.24), P(a1, 0.3), P(a0, 0.3), VIOLET, [0, 1, 0], null, e); }
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; b.tube([Math.cos(a) * 0.07, 0, Math.sin(a) * 0.07], [Math.cos(a + 0.45) * 0.21, 0, Math.sin(a + 0.45) * 0.21], 0.013, 0.013, 4, VIOLET, null, e); }
+      return b;
+    }), mat));
+    root.position.y = 0.042;
+    return { root, mat };
+  };
+
+  /* the Cinder Wisp: a mote of living fire that circles its bearer and throws sparks */
+  M.wisp = function () {
+    const mat = M.material({ roughness: 0.3 }), root = new THREE.Group();
+    const m = mesh(geo('wisp', () => {
+      const b = new ED.MB();
+      b.ico(0, 0, 0, 0.09, [1.0, 0.75, 0.3], 1, 0, 51, null, [2.4, 1.5, 0.5]);
+      b.tube([0, -0.02, 0], [0, -0.17, 0], 0.05, 0.0, 5, [1.0, 0.5, 0.1], [1.8, 0.8, 0.2]);
+      return b;
+    }), mat);
+    m.castShadow = false;
+    root.add(m);
+    return { root, mat };
+  };
+
   /* flat additive ring, used for shockwaves and ripples */
   const ringGeo = () => geo('ring', () => { const b = new ED.MB(), n = 40, P = (a, r) => [Math.cos(a) * r, 0, Math.sin(a) * r]; for (let i = 0; i < n; i++) { const a0 = (i / n) * TAU, a1 = ((i + 1) / n) * TAU; b.quad(P(a0, 0.82), P(a1, 0.82), P(a1, 1), P(a0, 1), [1, 1, 1], [0, 1, 0]); } return b; });
   M.ring = (color) => {
@@ -635,6 +703,14 @@
     /* Add one point. o: x y z [vx vy vz] [life=1] [size] [sizeEnd] [r g b] [alpha=1] [drag=0] [grav=0] [hold].
        Returns a stable id that set()/kill() accept. */
     emit(o) {
+      /* a particle that is not given real numbers would poison the pool's bounds (and the frame with it): refuse it, and say where it came from.
+         A halo is created without a place and given one on the next line, so a part left out counts as zero. */
+      const part = (v, dflt) => (v === undefined ? dflt : v);
+      const sum = part(o.x, 0) + part(o.y, 0) + part(o.z, 0) + part(o.vx, 0) + part(o.vy, 0) + part(o.vz, 0) + part(o.life, 1) + part(o.size, 0.1);
+      if (!isFinite(sum)) {
+        if (!ED.poolRefused) { ED.poolRefused = (ED.poolRefused || 0) + 1; console.warn('EMBERDEEP: a particle was not given real numbers and was not drawn  ' + new Error().stack.split('\n').slice(2, 6).map((s) => s.trim()).join('  <-  ')); }
+        return -1;
+      }
       const i = this.free.pop();
       if (i === undefined) return -1;
       this.x[i] = o.x; this.y[i] = o.y; this.z[i] = o.z;
@@ -649,6 +725,7 @@
     }
     set(i, o) {
       if (i < 0) return;
+      if (o.x !== undefined && !isFinite(o.x + o.y + o.z)) return;
       if (o.x !== undefined) { this.x[i] = o.x; this.y[i] = o.y; this.z[i] = o.z; }
       if (o.size !== undefined) this.s0[i] = o.size;
       if (o.sizeEnd !== undefined) this.s1[i] = o.sizeEnd;
@@ -663,7 +740,9 @@
       for (let i = 0; i < this.max; i++) {
         if (life[i] <= 0) continue;
         life[i] -= dt;
-        if (life[i] <= 0) { this.kill(i); continue; }
+        /* an expired particle has to give its slot back: kill() ignores a particle whose life is already spent,
+           so it is given a sliver of life first (without this the pool ran dry after about a minute of play) */
+        if (life[i] <= 0) { life[i] = 1e-9; this.kill(i); continue; }
         const t = 1 - life[i] / maxLife[i], k = drag[i] ? Math.exp(-drag[i] * dt) : 1;
         vx[i] *= k; vy[i] = vy[i] * k - grav[i] * dt; vz[i] *= k;
         x[i] += vx[i] * dt; y[i] += vy[i] * dt; z[i] += vz[i] * dt;

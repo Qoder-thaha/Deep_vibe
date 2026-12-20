@@ -21,7 +21,7 @@
   });
 </script>
 <script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
 </script>
 <style>
   /* the three.js import needs the network once; say so plainly if it is missing */
@@ -44,24 +44,26 @@
   <div id="mappanel" class="panel"><canvas id="minimap" width="160" height="160"></canvas><div id="depth"></div></div>
   <div id="toasts"></div>
   <div id="prompt"><kbd>E</kbd><span>Trade with the Wickwright</span></div>
-  <div id="hint">WASD move · mouse aims · click / Space attack · Shift / right-click dash · F potion · Q E turn camera · E at a stall to trade · wheel zoom · M sound</div>
+  <div id="hint">WASD move · mouse aims · click / Space attack · Shift / right-click dash · F potion · G fire flask · H frost vial · I satchel · Q E turn camera · M sound</div>
 </div>
 
 <div id="fade"><h2 id="fade-title"></h2><p id="fade-sub"></p></div>
 
 <div id="start" class="veil">
   <h1>EMBERDEEP</h1>
-  <p class="sub">The mountain is hollow, and something far below keeps the embers lit.<br>Take your lantern. Find the Warden. Descend.</p>
+  <p class="sub" id="title-sub">The mountain is hollow, and something far below keeps the embers lit.</p>
   <div class="rule"></div>
   <div class="keys">
     <b>WASD / arrows</b><span>move</span>
     <b>Mouse</b><span>aim &nbsp;·&nbsp; click to attack</span>
     <b>Shift / right-click</b><span>dash — you cannot be hurt while dashing</span>
-    <b>F</b><span>drink a potion</span>
+    <b>F &nbsp;·&nbsp; G &nbsp;·&nbsp; H</b><span>drink a potion &nbsp;·&nbsp; hurl fire &nbsp;·&nbsp; hurl frost</span>
+    <b>I</b><span>your satchel: what you carry, and what is still hidden</span>
     <b>Q &nbsp;E</b><span>turn the camera &nbsp;·&nbsp; mouse wheel to zoom</span>
     <b>E</b><span>at the Wickwright's stall, on every floor: spend coin and white shards</span>
   </div>
-  <div class="go">Click to descend</div>
+  <div class="go">Each depth you reach is a checkpoint — the waystone keeps your progress</div>
+  <div class="btns"><button id="btn-continue">Begin the descent</button><button id="btn-new" class="hidden-btn">New run</button></div>
   <div class="best" id="best"></div>
 </div>
 
@@ -71,7 +73,7 @@
     <header>
       <div>
         <h2>The Wickwright</h2>
-        <p class="tag">A pedlar camped by the way in. Coin for steel and stew — white shards for the things that should not work.</p>
+        <p class="tag">A pedlar camped by the way in. Coin for steel and stew — white shards for the things that should not work. Deeper down, deeper wares.</p>
       </div>
       <div class="purse">
         <span><i class="ico" id="ico-coin"></i><b id="shop-gold">0</b><small>coins</small></span>
@@ -87,31 +89,68 @@
   </div>
 </div>
 
+<!-- your satchel: everything carried, and what this depth has yet to show. The world waits while it is open. -->
+<div id="inv">
+  <div id="invbox">
+    <header>
+      <div>
+        <h2>Your Satchel</h2>
+        <p class="tag" id="inv-head"></p>
+      </div>
+      <div class="purse"><span class="plain" id="inv-stats"></span></div>
+    </header>
+    <div id="invcols">
+      <section><h3>Carried <small>used by hand</small></h3><div id="inv-carry"></div></section>
+      <section class="gear"><h3>Gear <small>coin at the stall, or a chest</small></h3><div id="inv-gear"></div></section>
+      <section class="relics"><h3>Relics <small>white shards only</small></h3><div id="inv-relics"></div></section>
+    </div>
+    <footer>
+      <div class="creatures"><h4>Creatures of the descent</h4><div id="inv-creatures"></div></div>
+      <p id="inv-deeper"></p>
+      <div class="leave"><span id="inv-counts"></span> &nbsp;·&nbsp; <kbd>Esc</kbd> or <kbd>I</kbd> to close</div>
+    </footer>
+  </div>
+</div>
+
 <div id="end" class="veil">
   <h2 id="end-title"></h2>
   <p id="end-sub"></p>
   <div id="end-stats"></div>
-  <div><button id="btn-again">New run</button><button id="btn-more" class="hidden-btn">Descend further</button></div>
+  <div><button id="btn-retry">Back to the waystone</button><button id="btn-more" class="hidden-btn">Descend further</button><button id="btn-again">New run</button></div>
 </div>
 
 <div id="err"></div>
 
 <!-- game code: plain scripts, no build step -->
 <script src="js/util.js"></script>
+<script src="js/content.js"></script>
 <script src="js/dungeon.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/build.js"></script>
 <script src="js/models.js"></script>
+<script src="js/vfx.js"></script>
+<script src="js/save.js"></script>
+<script src="js/foes.js"></script>
 <script src="js/game.js"></script>
 <script type="module">
+  let THREE;
   try {
-    const THREE = await import('three');
-    window.THREE = THREE;
-    ED.game.boot();
+    THREE = await import('three');
   } catch (e) {
     const w = document.getElementById('boot-warn');
     w.style.display = 'flex';
     w.innerHTML = '<div><b style="font-size:20px;letter-spacing:.2em">EMBERDEEP</b><br><br>The 3D engine (three.js) could not be loaded from its CDN.<br>Connect to the internet once and reload — it is cached afterwards.<br><br><small style="opacity:.6">' + String((e && e.message) || e).replace(/[<>&]/g, '') + '</small></div>';
+  }
+  if (THREE) {
+    window.THREE = THREE;
+    try {
+      ED.game.boot();
+    } catch (e) {                                   /* a failure to start is not a missing engine: say which it was */
+      const w = document.getElementById('boot-warn');
+      w.style.display = 'flex';
+      w.innerHTML = '<div><b style="font-size:20px;letter-spacing:.2em">EMBERDEEP</b><br><br>The game could not start. Reload the page; if it keeps happening, a saved checkpoint may be damaged — choose New run.<br><br><small style="opacity:.6">' + String((e && e.message) || e).replace(/[<>&]/g, '') + '</small></div>';
+      throw e;
+    }
   }
 </script>
 </body>

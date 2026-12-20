@@ -7,12 +7,33 @@
   'use strict';
   const ED = global.ED;
 
-  /* Dm - Bb - F/C - Gm : root, fifth, minor third, colour tone */
-  const CHORDS = [[73.42, 110.0, 174.61, 220.0], [58.27, 87.31, 146.83, 174.61], [65.41, 98.0, 130.81, 174.61], [49.0, 73.42, 116.54, 146.83]];
-  const SCALE = [293.66, 349.23, 392.0, 440.0, 523.25, 587.33];
+  /* Each stratum has its own score: four chords in the low register (root, fifth, minor third,
+     colour tone), a scale for the sparse notes, how long each chord is held, and the pitch of
+     the wind. The Mouth's is the original: Dm - Bb - F/C - Gm. */
+  const STRATA = [
+    { chords: [[73.42, 110.0, 174.61, 220.0], [58.27, 87.31, 146.83, 174.61], [65.41, 98.0, 130.81, 174.61], [49.0, 73.42, 116.54, 146.83]],
+      scale: [293.66, 349.23, 392.0, 440.0, 523.25, 587.33], every: 12, wind: 240 },
+    { chords: [[82.41, 123.47, 196.0, 246.94], [65.41, 98.0, 155.56, 196.0], [98.0, 146.83, 196.0, 246.94], [61.74, 92.5, 146.83, 185.0]],      /* glass and frost: Em - C - G - Bm, high and slow */
+      scale: [659.26, 783.99, 880, 987.77, 1318.5], every: 16, wind: 520 },
+    { chords: [[58.27, 87.31, 138.59, 174.61], [46.25, 69.3, 110.0, 138.59], [69.3, 103.83, 138.59, 174.61], [51.91, 77.78, 123.47, 155.56]],    /* under water: Bbm - Gb - Db - Ebm */
+      scale: [233.08, 277.18, 311.13, 349.23, 466.16], every: 13, wind: 180 },
+    { chords: [[65.41, 98.0, 155.56, 196.0], [51.91, 77.78, 123.47, 155.56], [77.78, 116.54, 155.56, 196.0], [58.27, 87.31, 138.59, 174.61]],    /* the furnace: Cm - Ab - Eb - Bbm, quick and low */
+      scale: [261.63, 311.13, 349.23, 392.0, 523.25], every: 9, wind: 110 },
+    { chords: [[46.25, 69.3, 110.0, 138.59], [36.71, 55.0, 87.31, 110.0], [55.0, 82.41, 110.0, 138.59], [69.3, 103.83, 164.81, 207.65]],      /* the court: F#m - D - A, and a tritone */
+      scale: [369.99, 440, 554.37, 587.33, 622.25], every: 14, wind: 300 }
+  ];
 
   const A = ED.audio = {
-    ctx: null, muted: false, boss: false,
+    ctx: null, muted: false, boss: false, stratumNo: 0,
+    stratum() { return STRATA[this.stratumNo] || STRATA[0]; },
+    /* called when a depth is loaded; before the first click it is only remembered */
+    setStratum(pi, cycle) {
+      this.stratumNo = (pi | 0) % STRATA.length;
+      if (!this.ctx || !this.drones) return;
+      this.chord = 0; this.chordT = this.stratum().every;
+      this.setChord(0);
+      this.windF.frequency.setTargetAtTime(this.stratum().wind, this.ctx.currentTime, 2);
+    },
 
     start() {
       if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
@@ -46,7 +67,7 @@
 
       /* the wind that never stops underground */
       const src = ctx.createBufferSource(); src.buffer = this.brown; src.loop = true;
-      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 240;
+      const f = this.windF = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = this.stratum().wind;
       const g = ctx.createGain(); g.gain.value = 0.0001;
       src.connect(f); f.connect(g); g.connect(master); src.start();
       g.gain.setTargetAtTime(0.55, ctx.currentTime, 3);
@@ -114,6 +135,11 @@
     blink() { this.tone('sine', 1800, 260, 0.3, 0.1, 0, true); this.noise(0.25, 0.14, 'highpass', 1800, 3200, 0.8, 0, true, true); },
     trap() { this.noise(0.05, 0.2, 'highpass', 2600, 2600, 0.8, 0, false, true); this.noise(0.1, 0.25, 'bandpass', 900, 500, 1.5); },
     nope() { this.tone('square', 150, 120, 0.12, 0.08); },
+    /* ---------- the deeper strata ---------- */
+    zap() { this.noise(0.2, 0.42, 'highpass', 5200, 1600, 0.7, 0, true, true); this.tone('sawtooth', 1400, 90, 0.22, 0.11); },
+    clink() { this.tone('triangle', 2600, 2100, 0.07, 0.13, 0, true); this.tone('sine', 3900, 3400, 0.05, 0.06); },
+    blast() { this.noise(0.55, 0.6, 'lowpass', 2600, 160, 0.7, 0, true); this.tone('sine', 120, 34, 0.5, 0.6); },
+    freeze() { [2093, 2349, 2637, 3136].forEach((f, i) => this.tone('sine', f, f * 0.97, 0.5, 0.07, i * 0.04, true)); this.noise(0.5, 0.22, 'highpass', 3600, 5200, 0.8, 0, true, true); },
     /* ---------- the Wickwright ---------- */
     open() { this.noise(0.22, 0.1, 'bandpass', 900, 300, 1.2); [523.25, 659.3].forEach((f, i) => this.tone('triangle', f, f, 0.35, 0.07, 0.05 + i * 0.07)); },
     buy() { this.noise(0.06, 0.16, 'highpass', 3200, 2400, 0.8, 0, false, true); [1318.5, 1760, 2093].forEach((f, i) => this.tone('sine', f, f, 0.3, 0.11, i * 0.05, true)); },
@@ -122,6 +148,12 @@
     drip() { this.tone('sine', 2300 + Math.random() * 900, 800, 0.1, 0.05, 0, true); },
     step(wet) { this.noise(0.05, 0.05, 'bandpass', wet ? 900 : 380, wet ? 500 : 240, 1.2); },
     sizzle() { this.noise(0.3, 0.2, 'highpass', 3200, 2200, 0.8); },
+    /* ---------- fire and potions ---------- */
+    ignite() { this.noise(0.45, 0.24, 'bandpass', 700, 3200, 1.0); this.noise(0.5, 0.12, 'highpass', 3400, 2600, 0.8, 0.04, false, true); this.tone('sawtooth', 160, 70, 0.3, 0.06); },
+    crackle() { this.noise(0.05, 0.08, 'highpass', 3600, 2800, 0.8, 0, false, true); this.noise(0.07, 0.06, 'highpass', 3000, 2400, 0.8, 0.05, false, true); },
+    cork() { this.tone('sine', 640, 190, 0.07, 0.22); this.noise(0.05, 0.12, 'bandpass', 2000, 1000, 1.4, 0, true); },
+    gulp() { this.tone('sine', 150, 90, 0.11, 0.2); this.tone('sine', 170, 100, 0.11, 0.18, 0.15); },
+    potionUp() { [392, 523.25, 659.3, 784].forEach((f, i) => this.tone('sine', f, f, 0.8, 0.07, i * 0.07, true)); this.noise(0.5, 0.08, 'highpass', 4200, 5200, 0.8, 0, true, true); },
     key() { [659.3, 880, 1108.7, 1318.5, 1760].forEach((f, i) => this.tone('triangle', f, f, 0.9, 0.12, i * 0.1, true)); this.tone('sine', 73.42, 73.42, 2.2, 0.3); },
     win() { [293.66, 349.23, 440, 587.33, 698.46, 880].forEach((f, i) => this.tone('triangle', f, f, 2.0, 0.12, i * 0.16, true)); },
 
@@ -140,23 +172,24 @@
         o.connect(g); g.connect(lp); o.start();
         this.drones.push(o);
       }
-      this.chord = 0; this.chordT = 12; this.pluckT = 2.5; this.drumT = 0;
+      this.chord = 0; this.chordT = this.stratum().every; this.pluckT = 2.5; this.drumT = 0;
       this.setChord(0);
     },
     setChord(i) {
-      const n = CHORDS[i % CHORDS.length];
+      const st = this.stratum(), n = st.chords[((i % st.chords.length) + st.chords.length) % st.chords.length];
       this.drones.forEach((o, k) => o.frequency.setTargetAtTime(n[k], this.ctx.currentTime, 1.6));
     },
     /* called once per frame from the game loop */
     tick(dt) {
       if (!this.ctx) return;
+      const st = this.stratum();
       this.chordT -= dt;
-      if (this.chordT <= 0) { this.chordT = 12; this.chord = (this.chord + 1) % CHORDS.length; this.setChord(this.chord); }
+      if (this.chordT <= 0) { this.chordT = st.every; this.chord = (this.chord + 1) % st.chords.length; this.setChord(this.chord); }
       this.pluckT -= dt;
       if (this.pluckT <= 0) {
         this.pluckT = this.boss ? 0.3 + Math.random() * 0.6 : 1.8 + Math.random() * 2.8;
         if (this.boss || Math.random() < 0.75) {
-          const n = SCALE[Math.floor(Math.random() * SCALE.length)] * (Math.random() < 0.3 ? 2 : 1);
+          const n = st.scale[Math.floor(Math.random() * st.scale.length)] * (Math.random() < 0.3 ? 2 : 1);
           this.tone('triangle', n, n, this.boss ? 0.5 : 1.8, this.boss ? 0.06 : 0.1, 0, true);
         }
       }
