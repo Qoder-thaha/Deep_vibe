@@ -1,0 +1,467 @@
+{
+  "schema_version": "mimosa-task-review/v2",
+  "run_id": "20261212T054049030Z-22840-34cf24a03e67",
+  "run_status": "inconclusive",
+  "errors": [
+    {
+      "stage": "scan",
+      "target": "models.js",
+      "reason": "scanner_failed: spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT"
+    },
+    {
+      "stage": "scan",
+      "target": "game.js",
+      "reason": "scanner_failed: spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT"
+    },
+    {
+      "stage": "scan",
+      "target": "dungeon.js",
+      "reason": "scanner_failed: spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT"
+    },
+    {
+      "stage": "scan",
+      "target": "build.js",
+      "reason": "scanner_failed: spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT"
+    }
+  ],
+  "coverage": {
+    "schema_version": "mimosa-hook-coverage/v1",
+    "status": "partial",
+    "scope": "hook_observed_diff",
+    "baseline": {
+      "complete": false,
+      "captured_files": 4,
+      "candidate_limit": 5000,
+      "truncated": false,
+      "enumeration_error_count": 0,
+      "snapshot_error_count": 20,
+      "compensated_target_count": 4
+    },
+    "change_tracking": {
+      "touched_observed": 4,
+      "touched_retained": 4,
+      "truncated": false,
+      "bash_mutation": false,
+      "bash_discovered": 0,
+      "bash_discovery_limit": 80,
+      "bash_discovery_truncated": false
+    },
+    "candidates": {
+      "eligible_files": 4,
+      "selected_files": 4,
+      "limit": 20,
+      "truncated": false
+    },
+    "scanning": {
+      "required_files": 4,
+      "scanned_files": 0,
+      "skipped_files": 0,
+      "failed_files": 4,
+      "project_checks_required": 0,
+      "project_checks_completed": 0
+    },
+    "notification": {
+      "eligible_findings": 0,
+      "detailed_findings": 0,
+      "detail_limit": 3,
+      "truncated": false
+    },
+    "reason_counts": {
+      "baseline_partial": 1,
+      "scanner_failed": 4,
+      "project_check_failed": 4
+    },
+    "reasons": [
+      {
+        "code": "baseline_partial",
+        "stage": "baseline",
+        "target": ".",
+        "detail": "baseline capture had enumeration or snapshot errors",
+        "affects_completion": false
+      },
+      {
+        "code": "scanner_failed",
+        "stage": "scan",
+        "target": "models.js",
+        "detail": "spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT",
+        "affects_completion": true
+      },
+      {
+        "code": "scanner_failed",
+        "stage": "scan",
+        "target": "game.js",
+        "detail": "spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT",
+        "affects_completion": true
+      },
+      {
+        "code": "scanner_failed",
+        "stage": "scan",
+        "target": "dungeon.js",
+        "detail": "spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT",
+        "affects_completion": true
+      },
+      {
+        "code": "scanner_failed",
+        "stage": "scan",
+        "target": "build.js",
+        "detail": "spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT",
+        "affects_completion": true
+      },
+      {
+        "code": "project_check_failed",
+        "stage": "scan",
+        "target": "models.js",
+        "detail": "scanner_failed: spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT",
+        "affects_completion": true
+      },
+      {
+        "code": "project_check_failed",
+        "stage": "scan",
+        "target": "game.js",
+        "detail": "scanner_failed: spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT",
+        "affects_completion": true
+      },
+      {
+        "code": "project_check_failed",
+        "stage": "scan",
+        "target": "dungeon.js",
+        "detail": "scanner_failed: spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT",
+        "affects_completion": true
+      },
+      {
+        "code": "project_check_failed",
+        "stage": "scan",
+        "target": "build.js",
+        "detail": "scanner_failed: spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT",
+        "affects_completion": true
+      }
+    ],
+    "reasons_truncated": false
+  },
+  "generated_at": "2026-12-12T05:40:49.030Z",
+  "session_id": "sess_5b8641d0-e4e1-4c9d-ac9b-e5b1d539b972",
+  "target": ".",
+  "revision": null,
+  "rules_version": "unavailable",
+  "diff_hash": "b7eeb874a26d30afe152994d27e74a2208f86f4c3de1d278a64722f73de4b838",
+  "diff": {
+    "algorithm": "sha256",
+    "changed_file_count": 4,
+    "changed_files": [
+      {
+        "file": "build.js",
+        "ranges": [
+          {
+            "start": 218,
+            "end": 223
+          },
+          {
+            "start": 225,
+            "end": 249
+          },
+          {
+            "start": 253,
+            "end": 253
+          },
+          {
+            "start": 264,
+            "end": 265
+          },
+          {
+            "start": 269,
+            "end": 269
+          },
+          {
+            "start": 272,
+            "end": 274
+          },
+          {
+            "start": 276,
+            "end": 276
+          },
+          {
+            "start": 292,
+            "end": 292
+          },
+          {
+            "start": 309,
+            "end": 311
+          },
+          {
+            "start": 313,
+            "end": 313
+          },
+          {
+            "start": 376,
+            "end": 380
+          },
+          {
+            "start": 409,
+            "end": 410
+          },
+          {
+            "start": 428,
+            "end": 428
+          },
+          {
+            "start": 523,
+            "end": 523
+          },
+          {
+            "start": 526,
+            "end": 526
+          },
+          {
+            "start": 532,
+            "end": 533
+          },
+          {
+            "start": 535,
+            "end": 535
+          },
+          {
+            "start": 552,
+            "end": 571
+          },
+          {
+            "start": 573,
+            "end": 577
+          },
+          {
+            "start": 580,
+            "end": 581
+          },
+          {
+            "start": 583,
+            "end": 584
+          },
+          {
+            "start": 587,
+            "end": 599
+          },
+          {
+            "start": 601,
+            "end": 606
+          },
+          {
+            "start": 608,
+            "end": 608
+          },
+          {
+            "start": 611,
+            "end": 611
+          },
+          {
+            "start": 613,
+            "end": 613
+          },
+          {
+            "start": 709,
+            "end": 713
+          },
+          {
+            "start": 721,
+            "end": 721
+          }
+        ],
+        "before_hash": "40ce76cefdec70f3976c54cc796b3b1acdfdd09c1da779378b82df3672ac0f59",
+        "after_hash": "77a02f71d1803ad50d7097eb6b93af06d73fb76ff1bc73df24556f6abd2aa702"
+      },
+      {
+        "file": "dungeon.js",
+        "ranges": [
+          {
+            "start": 321,
+            "end": 321
+          },
+          {
+            "start": 330,
+            "end": 330
+          },
+          {
+            "start": 335,
+            "end": 335
+          },
+          {
+            "start": 347,
+            "end": 347
+          },
+          {
+            "start": 388,
+            "end": 388
+          },
+          {
+            "start": 437,
+            "end": 437
+          },
+          {
+            "start": 547,
+            "end": 552
+          }
+        ],
+        "before_hash": "bfda152218e283e56c4e173725fdb5559a0f4ffb4e47b101adf274cbd7ad4401",
+        "after_hash": "6ebfc99a5b4fa1c7d61ce57cab3e539cfa9c3af8808a2a870cda34114985086e"
+      },
+      {
+        "file": "game.js",
+        "ranges": [
+          {
+            "start": 57,
+            "end": 57
+          },
+          {
+            "start": 87,
+            "end": 87
+          },
+          {
+            "start": 89,
+            "end": 89
+          },
+          {
+            "start": 95,
+            "end": 95
+          },
+          {
+            "start": 127,
+            "end": 127
+          },
+          {
+            "start": 194,
+            "end": 194
+          },
+          {
+            "start": 208,
+            "end": 208
+          },
+          {
+            "start": 210,
+            "end": 210
+          },
+          {
+            "start": 245,
+            "end": 245
+          },
+          {
+            "start": 278,
+            "end": 278
+          },
+          {
+            "start": 280,
+            "end": 283
+          },
+          {
+            "start": 327,
+            "end": 328
+          },
+          {
+            "start": 338,
+            "end": 338
+          },
+          {
+            "start": 344,
+            "end": 344
+          },
+          {
+            "start": 386,
+            "end": 387
+          },
+          {
+            "start": 395,
+            "end": 396
+          },
+          {
+            "start": 454,
+            "end": 1608
+          }
+        ],
+        "before_hash": "bf3341afed15e1466e7a420d7ec76c6eaca3615e2a07e03298d1f3a4606db1b1",
+        "after_hash": "b4ff07a3aafaeb28127d339b4b10e8c308a7685afa1320e20f417c2c3879f900"
+      },
+      {
+        "file": "models.js",
+        "ranges": [
+          {
+            "start": 66,
+            "end": 66
+          },
+          {
+            "start": 358,
+            "end": 358
+          },
+          {
+            "start": 360,
+            "end": 360
+          },
+          {
+            "start": 399,
+            "end": 403
+          },
+          {
+            "start": 407,
+            "end": 407
+          },
+          {
+            "start": 410,
+            "end": 410
+          },
+          {
+            "start": 419,
+            "end": 421
+          }
+        ],
+        "before_hash": "4955b3f97669553bc786f0af4b2dce3f7373bcca8846b204fdee42c2968eada8",
+        "after_hash": "1ed7b165c5a0daae2349a0ecfc90e265112bee15dd3ebf5b68fc9cbe4b951369"
+      }
+    ]
+  },
+  "timing": {
+    "started_at": "2026-12-12T05:40:45.324Z",
+    "completed_at": "2026-12-12T05:40:49.030Z",
+    "duration_ms": 3706,
+    "measurement": "hook_wall_clock"
+  },
+  "tokens": {
+    "input": 0,
+    "output": 0,
+    "total": 0,
+    "model_calls": 0,
+    "measurement": "known-zero"
+  },
+  "telemetry": {
+    "schemaVersion": "mimosa-gate-telemetry/v1",
+    "profile": "gate",
+    "operation": "Stop",
+    "outcome": "partial/INCONCLUSIVE",
+    "latencyMs": 3706,
+    "peakMemoryBytes": 101728256,
+    "memoryMeasurement": "max-observed-process-rss",
+    "scannedFiles": 0,
+    "cache": {
+      "hits": 0,
+      "misses": 0,
+      "measurement": "not-applicable"
+    },
+    "denyCount": 0,
+    "tokens": {
+      "input": 0,
+      "output": 0,
+      "total": 0,
+      "modelCalls": 0,
+      "measurement": "known-zero"
+    }
+  },
+  "finding_count": 0,
+  "rewake_finding_count": 0,
+  "evidence_boundary": {
+    "scan": "candidate",
+    "static_fix_verification": "observed_static_only",
+    "runtime_verification": "not_performed"
+  },
+  "finding_events": [],
+  "findings": [],
+  "artifacts": {
+    "immutable_report": ".mimosa/reports/task-review-sess_5b8641d0-e4e1-4c9d-ac9b-e5b1d539b972-20261212T054049030Z-22840-34cf24a03e67.json",
+    "latest_report": ".mimosa/reports/task-review-sess_5b8641d0-e4e1-4c9d-ac9b-e5b1d539b972.json",
+    "history_summary": ".mimosa/history/run-20261212T054049030Z-22840-34cf24a03e67.json"
+  }
+}

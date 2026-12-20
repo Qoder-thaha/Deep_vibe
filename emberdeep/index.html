@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>EMBERDEEP — an isometric cave descent</title>
+<meta name="description" content="A 3D isometric dungeon crawler set inside a cave. Lantern in hand: explore, fight, trade, descend.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+<script>
+  /* surface any runtime failure on screen instead of failing silently */
+  addEventListener('error', function (ev) {
+    var e = document.getElementById('err');
+    e.style.display = 'block';
+    e.textContent += 'Error: ' + ev.message + ' (' + String(ev.filename || '').split('/').pop() + ':' + ev.lineno + ')\n';
+  });
+  addEventListener('unhandledrejection', function (ev) {
+    var e = document.getElementById('err');
+    e.style.display = 'block';
+    e.textContent += 'Error: ' + String((ev.reason && ev.reason.message) || ev.reason) + '\n';
+  });
+</script>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+<style>
+  /* the three.js import needs the network once; say so plainly if it is missing */
+  #boot-warn { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; text-align: center;
+               padding: 24px; color: #e9e2d0; font: 15px/1.6 system-ui, sans-serif; background: #04050a; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="vignette"></div>
+<div id="hurt"></div>
+<div id="boot-warn"></div>
+
+<div id="hud" class="hidden">
+  <div id="stats" class="panel"></div>
+  <div id="topmid">
+    <div id="bossbar"><div id="bossname"></div><div class="track"><div id="bossfill"></div></div></div>
+    <div id="objective"></div>
+  </div>
+  <div id="mappanel" class="panel"><canvas id="minimap" width="160" height="160"></canvas><div id="depth"></div></div>
+  <div id="toasts"></div>
+  <div id="prompt"><kbd>E</kbd><span>Trade with the Wickwright</span></div>
+  <div id="hint">WASD move · mouse aims · click / Space attack · Shift / right-click dash · F potion · Q E turn camera · E at a stall to trade · wheel zoom · M sound</div>
+</div>
+
+<div id="fade"><h2 id="fade-title"></h2><p id="fade-sub"></p></div>
+
+<div id="start" class="veil">
+  <h1>EMBERDEEP</h1>
+  <p class="sub">The mountain is hollow, and something far below keeps the embers lit.<br>Take your lantern. Find the Warden. Descend.</p>
+  <div class="rule"></div>
+  <div class="keys">
+    <b>WASD / arrows</b><span>move</span>
+    <b>Mouse</b><span>aim &nbsp;·&nbsp; click to attack</span>
+    <b>Shift / right-click</b><span>dash — you cannot be hurt while dashing</span>
+    <b>F</b><span>drink a potion</span>
+    <b>Q &nbsp;E</b><span>turn the camera &nbsp;·&nbsp; mouse wheel to zoom</span>
+    <b>E</b><span>at the Wickwright's stall, on every floor: spend coin and white shards</span>
+  </div>
+  <div class="go">Click to descend</div>
+  <div class="best" id="best"></div>
+</div>
+
+<!-- the Wickwright's wares: the world holds its breath while this is open -->
+<div id="shop">
+  <div id="shopbox">
+    <header>
+      <div>
+        <h2>The Wickwright</h2>
+        <p class="tag">A pedlar camped by the way in. Coin for steel and stew — white shards for the things that should not work.</p>
+      </div>
+      <div class="purse">
+        <span><i class="ico" id="ico-coin"></i><b id="shop-gold">0</b><small>coins</small></span>
+        <span class="shards"><i class="ico" id="ico-gem"></i><b id="shop-gems">0</b><small>white shards</small></span>
+      </div>
+    </header>
+    <div id="shopcols">
+      <section class="provisions"><h3>Provisions <small>for coin</small></h3><div id="shop-provisions"></div><blockquote id="shop-line"></blockquote></section>
+      <section class="gear"><h3>Gear <small>for coin · each level costs more</small></h3><div id="shop-gear"></div></section>
+      <section class="relics"><h3>Relics <small>white shards only</small></h3><div id="shop-relics"></div></section>
+    </div>
+    <footer><p id="shop-msg"></p><span class="leave"><kbd>Esc</kbd> or <kbd>E</kbd> leave the stall</span></footer>
+  </div>
+</div>
+
+<div id="end" class="veil">
+  <h2 id="end-title"></h2>
+  <p id="end-sub"></p>
+  <div id="end-stats"></div>
+  <div><button id="btn-again">New run</button><button id="btn-more" class="hidden-btn">Descend further</button></div>
+</div>
+
+<div id="err"></div>
+
+<!-- game code: plain scripts, no build step -->
+<script src="js/util.js"></script>
+<script src="js/dungeon.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/build.js"></script>
+<script src="js/models.js"></script>
+<script src="js/game.js"></script>
+<script type="module">
+  try {
+    const THREE = await import('three');
+    window.THREE = THREE;
+    ED.game.boot();
+  } catch (e) {
+    const w = document.getElementById('boot-warn');
+    w.style.display = 'flex';
+    w.innerHTML = '<div><b style="font-size:20px;letter-spacing:.2em">EMBERDEEP</b><br><br>The 3D engine (three.js) could not be loaded from its CDN.<br>Connect to the internet once and reload — it is cached afterwards.<br><br><small style="opacity:.6">' + String((e && e.message) || e).replace(/[<>&]/g, '') + '</small></div>';
+  }
+</script>
+</body>
+</html>

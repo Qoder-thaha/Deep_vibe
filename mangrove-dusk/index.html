@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1b18">
+  <title>Mangrove Passage — A Sunset Voyage</title>
+  <meta name="description" content="Take the helm of a weathered fishing trawler and voyage through a living mangrove estuary at sunset.">
+  <link rel="stylesheet" href="./styles/main.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <main id="stage" aria-label="Mangrove Passage, a playable 3D sunset boat voyage"></main>
+
+  <div class="wash" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <section id="loading" class="screen cover visible" aria-live="polite">
+    <div class="loading-inner">
+      <div class="loading-mark">
+        <span class="loading-ring"></span>
+        <span class="loading-glyph">M</span>
+      </div>
+      <p class="eyebrow">MANGROVE PASSAGE &nbsp;·&nbsp; A QUIET VOYAGE AT DUSK</p>
+      <div class="load-line"><span id="load-fill"></span></div>
+      <p id="load-label" class="load-label">Charting the estuary…</p>
+    </div>
+    <p class="loading-foot">ESTUARY No. 7 &nbsp;·&nbsp; 18° 12′ N &nbsp;·&nbsp; SUNDOWN</p>
+  </section>
+
+  <section id="intro" class="screen cover intro hidden" aria-labelledby="intro-title">
+    <div class="intro-scrim" aria-hidden="true"></div>
+
+    <header class="menu-head">
+      <div class="menu-brand">
+        <span class="crest">M</span>
+        <span class="menu-brand-copy">
+          <strong>Mangrove Passage</strong>
+          <em>Estuary No. 7 &nbsp;·&nbsp; 18° 12′ N</em>
+        </span>
+      </div>
+      <span class="menu-head-rule" aria-hidden="true"></span>
+      <div class="menu-head-meta">
+        <span class="menu-clock"><i class="sun-dot" aria-hidden="true"></i>18:42</span>
+        <button id="menu-sound" class="icon-button muted" type="button" aria-label="Turn on ambient sound" aria-pressed="false">
+          <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9c1.2 1.4 1.2 4.6 0 6M19 6.5c2.7 3 2.7 8 0 11"/></svg>
+          <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="menu-copy">
+      <p class="eyebrow menu-eyebrow">A small boat &nbsp;·&nbsp; a vanishing hour</p>
+      <h1 id="intro-title" class="menu-title">
+        <span class="menu-title-line"><span>Mangrove</span></span>
+        <span class="menu-title-line menu-title-line--em"><em>Passage</em></span>
+      </h1>
+      <p class="lede">Follow the water through the breathing roots.<br>The light will not wait.</p>
+      <div class="menu-actions">
+        <button id="begin" class="begin" type="button">
+          <span class="begin-copy">
+            <small>Voyage No. 7</small>
+            <span>Cast off</span>
+          </span>
+          <span class="begin-arrow" aria-hidden="true">
+            <svg viewBox="0 0 36 12"><path d="M1 6h32M28 1l5 5-5 5"/></svg>
+          </span>
+        </button>
+        <p class="menu-hint"><kbd>Enter</kbd><span>or press to sail</span></p>
+      </div>
+    </div>
+
+    <aside class="menu-brief" aria-label="Evening brief">
+      <p class="brief-kicker">The evening brief</p>
+      <dl>
+        <div><dt>Water</dt><dd>Rising <i>+0.4 m</i></dd></div>
+        <div><dt>Wind</dt><dd>NE <i>04 kt</i></dd></div>
+        <div><dt>Sunset</dt><dd>18:57 <i>in 15 min</i></dd></div>
+      </dl>
+      <p class="brief-note">Keep to the deeper green.<br>The roots are shallower than they look.</p>
+    </aside>
+
+    <footer class="menu-foot">
+      <div class="key-guide">
+        <span><kbd>W</kbd><kbd>S</kbd> throttle (hold)</span>
+        <span><kbd>A</kbd><kbd>D</kbd> steer</span>
+        <span><kbd>drag</kbd> look</span>
+        <span><kbd>H</kbd> helm</span>
+      </div>
+      <p class="menu-foot-line touch-guide">Touch helm &nbsp;·&nbsp; drag to look</p>
+      <p class="menu-foot-line">Procedural world &nbsp;·&nbsp; no two tides alike</p>
+      <p class="menu-foot-line menu-foot-note">Headphones recommended &nbsp;·&nbsp; best at dusk</p>
+    </footer>
+  </section>
+
+  <div id="hud" class="hud hidden">
+    <header class="hud-top">
+      <div class="place-mark">
+        <span class="crest small">M</span>
+        <span class="place-text"><strong>Mangrove Passage</strong><em>ESTUARY No. 7</em></span>
+      </div>
+
+      <div class="compass" aria-hidden="true">
+        <span class="compass-notch"></span>
+        <div class="compass-window"><div id="compass-tape" class="compass-tape"></div></div>
+        <span id="bearing" class="bearing">000°</span>
+      </div>
+
+      <div class="hud-actions">
+        <div class="sun-clock"><span class="sun-dot"></span><span id="clock">18:42</span></div>
+        <button id="sound-toggle" class="icon-button" type="button" aria-label="Toggle sound" aria-pressed="true">
+          <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9c1.2 1.4 1.2 4.6 0 6M19 6.5c2.7 3 2.7 8 0 11"/></svg>
+          <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
+        </button>
+        <button id="help-toggle" class="icon-button" type="button" aria-label="Show controls" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.3A2.4 2.4 0 1 1 12.8 12c-.9.4-.8 1.1-.8 1.7"/><circle class="dot" cx="12" cy="16.8" r=".9"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <aside class="helm-card" id="helm-card" aria-hidden="true">
+      <div class="helm-title"><span>The Helm</span><button id="help-close" aria-label="Close helm guide">×</button></div>
+      <div class="control-row"><span><kbd>W</kbd> <kbd>S</kbd></span><span>Hold for throttle / reverse</span></div>
+      <div class="control-row"><span><kbd>A</kbd> <kbd>D</kbd></span><span>Rudder</span></div>
+      <div class="control-row"><span><kbd>Shift</kbd></span><span>Full ahead</span></div>
+      <div class="control-row"><span><kbd>Space</kbd></span><span>Neutral / coast</span></div>
+      <div class="control-row"><span><kbd>Drag</kbd> <kbd>Scroll</kbd></span><span>Look &nbsp;/&nbsp; zoom</span></div>
+      <div class="control-row"><span><kbd>C</kbd> <kbd>R</kbd></span><span>Camera &nbsp;/&nbsp; reset</span></div>
+      <p class="helm-note">Release the throttle and she settles. Keep to the deeper water.</p>
+    </aside>
+
+    <div id="notice" class="notice">
+      <span class="notice-rule"></span>
+      <p id="notice-text">The tide is turning.<br><em>Keep to the channel.</em></p>
+    </div>
+
+    <div class="hud-bottom">
+      <section class="instrument" aria-label="Boat speed and throttle">
+        <div class="speed-row">
+          <span id="speed" class="speed-number">0.0</span>
+          <span class="speed-unit">KNOTS</span>
+        </div>
+        <div class="throttle">
+          <div class="throttle-track"><span id="throttle-fill"></span><i id="throttle-notch"></i></div>
+          <div class="throttle-labels"><span>ASTERN</span><span>IDLE</span><span>AHEAD</span></div>
+        </div>
+      </section>
+
+      <div class="voyage-readout">
+        <span class="readout-label">TIDE</span>
+        <span class="readout-value">RISING <i>+0.4</i></span>
+        <span class="readout-label">WIND</span>
+        <span class="readout-value">NE <i>04 kt</i></span>
+      </div>
+
+      <div class="camera-hint" id="camera-hint">
+        <span class="mouse-mark"></span>
+        <span>Drag to look &nbsp;·&nbsp; scroll to zoom</span>
+      </div>
+    </div>
+
+    <div class="touch-controls" aria-label="Touch helm controls">
+      <div class="touch-steer">
+        <button id="touch-left" type="button" aria-label="Steer left">‹</button>
+        <button id="touch-right" type="button" aria-label="Steer right">›</button>
+      </div>
+      <div class="touch-throttle">
+        <button id="touch-reverse" type="button" aria-label="Reverse">−</button>
+        <button id="touch-ahead" type="button" aria-label="Ahead">+</button>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status"></div>
+  </div>
+
+  <div id="webgl-error" class="webgl-error hidden">
+    <p class="eyebrow">THE TIDE HAS GONE OUT</p>
+    <h2>This voyage needs WebGL 2.</h2>
+    <p>Please open the page in a current version of Chrome, Edge, Firefox or Safari.</p>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

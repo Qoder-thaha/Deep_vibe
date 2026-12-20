@@ -1,0 +1,43 @@
+{
+  "schemaVersion": "mimosa-finding-history/v1",
+  "runId": "20261212T054049030Z-22840-34cf24a03e67",
+  "runStatus": "inconclusive",
+  "errors": [
+    "scan:models.js: scanner_failed: spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT",
+    "scan:game.js: scanner_failed: spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT",
+    "scan:dungeon.js: scanner_failed: spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT",
+    "scan:build.js: scanner_failed: spawnSync C:\\Program Files\\nodejs\\node.exe ETIMEDOUT"
+  ],
+  "target": ".",
+  "revision": null,
+  "diffHash": "b7eeb874a26d30afe152994d27e74a2208f86f4c3de1d278a64722f73de4b838",
+  "rulesVersion": "unavailable",
+  "recordedAt": "2026-12-12T05:40:49.030Z",
+  "timing": {
+    "startedAt": "2026-12-12T05:40:45.324Z",
+    "completedAt": "2026-12-12T05:40:49.030Z",
+    "durationMs": 3706
+  },
+  "tokens": {
+    "input": 0,
+    "output": 0,
+    "total": 0,
+    "modelCalls": 0,
+    "measurement": "known-zero"
+  },
+  "findings": {
+    "total": 0,
+    "bySeverity": {},
+    "byStatus": {}
+  },
+  "coverage": {
+    "status": "partial",
+    "reasonCounts": {
+      "baseline_partial": 1,
+      "scanner_failed": 4,
+      "project_check_failed": 4
+    }
+  },
+  "evidenceBoundary": "static_only",
+  "immutableReport": ".mimosa/reports/task-review-sess_5b8641d0-e4e1-4c9d-ac9b-e5b1d539b972-20261212T054049030Z-22840-34cf24a03e67.json"
+}
